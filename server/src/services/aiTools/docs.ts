@@ -410,7 +410,7 @@ async function spotOf(ctx: ToolContext, args: PlaceArgs): Promise<Spot> {
 }
 
 /** A personal folder is shared once another user has a grant on it or a folder above it, and a project folder goes with its project */
-async function folderShared(ctx: ToolContext, folderId: string): Promise<boolean> {
+export async function folderShared(ctx: ToolContext, folderId: string): Promise<boolean> {
   const [folder] = await db
     .select({ projectId: fileFolders.projectId })
     .from(fileFolders)
@@ -439,7 +439,7 @@ async function spotShared(ctx: ToolContext, spot: Spot): Promise<boolean> {
 const placeShared = async (ctx: ToolContext, args: PlaceArgs) => spotShared(ctx, await spotOf(ctx, args))
 
 /** The folder's name only when the asker can open it, so a card never shows a name they couldn't see */
-async function folderName(ctx: ToolContext, folderId: string): Promise<string> {
+export async function folderName(ctx: ToolContext, folderId: string): Promise<string> {
   const loaded = await folderFacts(folderId, { userId: ctx.askerId, organizationId: ctx.organizationId, isOrgAdmin: ctx.isAdmin }, db)
   return loaded && can("view", loaded.facts, loaded.viewer) ? `the folder ${clip(loaded.folder.name, 60)}` : "a folder"
 }

@@ -35,6 +35,7 @@ const LABELS: Record<string, string> = {
 /** A label one tool reads differently */
 const TOOL_LABELS: Record<string, Record<string, string>> = {
   create_paper: { content: "Starting content" },
+  add_file: { text: "Contents", mimeType: "Type" },
 }
 // Free text shows in full, as it will be written
 const LONG = new Set(["description", "content", "text", "body", "note", "reason", "prompt", "plan"])
@@ -62,6 +63,13 @@ const NAMED: Record<string, string[]> = {
   cancel_event: ["eventId", "scope", "occurrence"],
   delete_doc: ["fileId"],
   delete_file: ["fileId"],
+  delete_folder: ["folderId"],
+  create_folder: ["name", "projectId", "folderId"],
+  // The summary gives the size, and the bytes themselves mean nothing on a card
+  add_file: ["name", "base64", "projectId", "folderId"],
+  move_item: ["kind", "id", "folderId"],
+  rename_item: ["kind", "id", "name"],
+  copy_file: ["fileId"],
   restore_from_trash: ["kind", "id"],
   // The share and reply cards stay in the place they were asked in, which the reply's summary names
   ask_private: ["place", "replyTo"],
@@ -69,7 +77,7 @@ const NAMED: Record<string, string[]> = {
 }
 
 /** A change that moves something to Trash, so its card says the way back */
-const TO_TRASH = new Set(["delete_task", "cancel_event", "delete_doc", "delete_file"])
+const TO_TRASH = new Set(["delete_task", "cancel_event", "delete_doc", "delete_file", "delete_folder"])
 
 type Field = { key: string; label: string; value: string; long: boolean }
 

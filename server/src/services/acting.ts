@@ -6,7 +6,7 @@ import { UUID } from "../utils/uuid"
 
 const ACT_HEADER = "x-nerla-act"
 
-/** Every route a tool reaches, as the method and the route's own pattern. Each `:param` must be a UUID. Never a delete for good, a folder or a project delete */
+/** Every route a tool reaches, as the method and the route's own pattern. Each `:param` must be a UUID. Never a delete for good or a project delete */
 const ACT_ALLOWED = [
   "GET /api/tasks/user",
   "GET /api/tasks/project/:projectId",
@@ -37,8 +37,15 @@ const ACT_ALLOWED = [
   "POST /api/group-chats/:id/messages",
   "GET /api/messages/conversation/:contactId",
   "POST /api/messages",
+  "GET /api/files/browse",
   "GET /api/files/search",
+  "POST /api/files/upload",
+  "POST /api/files/folders",
+  "PATCH /api/files/folders/:id",
+  "DELETE /api/files/folders/:id",
   "GET /api/files/:id",
+  "PATCH /api/files/:id",
+  "POST /api/files/:id/copy",
   "POST /api/files/:id/grants",
   "DELETE /api/files/:id",
   "POST /api/files/:id/restore",
@@ -114,14 +121,20 @@ export function bindActing(instance: FastifyInstance): void {
   app = instance
 }
 
-export type AppRequest = { method: "GET" | "POST" | "PUT" | "DELETE"; url: string; body?: unknown }
+/** A Buffer body goes as it is, with its own content type in `headers`. Anything else goes as JSON */
+export type AppRequest = {
+  method: "GET" | "POST" | "PUT" | "PATCH" | "DELETE"
+  url: string
+  body?: unknown
+  headers?: Record<string, string>
+}
 
 async function callApp(token: string, req: AppRequest): Promise<{ status: number; body: unknown }> {
   if (!app) throw new Error("Acting is not bound to the app")
   const res = await app.inject({
     method: req.method,
     url: req.url,
-    headers: { [ACT_HEADER]: token },
+    headers: { ...req.headers, [ACT_HEADER]: token },
     ...(req.body === undefined ? {} : { payload: req.body as object }),
   })
   let body: unknown = null

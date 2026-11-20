@@ -42,7 +42,7 @@ export type FileDto = {
   /** Set when the owner's AI or agent created it */
   done_via: Via | null
 }
-type FolderDto = {
+export type FolderDto = {
   id: string
   name: string
   color: FolderColor | null

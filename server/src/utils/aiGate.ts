@@ -36,7 +36,7 @@ export function needsAllow(input: {
 }
 
 /** The tools that move one thing to Trash or bring one back. Each is always gated */
-export const TRASH_TOOLS = ["delete_task", "cancel_event", "delete_doc", "delete_file", "restore_from_trash"]
+export const TRASH_TOOLS = ["delete_task", "cancel_event", "delete_doc", "delete_file", "delete_folder", "restore_from_trash"]
 
 /** How many trash changes one request can hold in all */
 export const TRASH_PER_REQUEST = 10
