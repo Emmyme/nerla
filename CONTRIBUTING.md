@@ -192,7 +192,7 @@ Three of the tools are optional:
 - **Semgrep**, for example `pip install semgrep`.
 - **rustfmt**, with `rustup component add rustfmt`, only if you change Rust files.
 
-When a tool is missing, Docker isn't running, or the TruffleHog image can't be pulled, the hook prints a warning that it skipped that check and lets the commit through. CI runs every check on every pull request, so nothing is skipped for good.
+When a tool is missing, Docker isn't running or doesn't answer within 10 seconds, or the TruffleHog image can't be pulled, the hook prints a warning that it skipped that check and lets the commit through. CI runs every check on every pull request, so nothing is skipped for good.
 
 When the hook blocks, it says why. Fix what it reports and commit again. Please never skip it with `--no-verify`.
 
