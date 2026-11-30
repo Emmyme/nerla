@@ -4,7 +4,8 @@ import { ViaMark } from "@/components/ai/ViaMark"
 import { Link as RouterLink } from "react-router"
 import { toast } from "sonner"
 import { FileGlyph } from "@/components/files/FileList"
-import { Bell, Calendar, Copy, Link, MapPin, Paper, Pencil, Repeat, TextLeft, Trash, Users, Video, X } from "@/components/icons"
+import { Bell, Calendar, Copy, Link, Mail, MapPin, Paper, Pencil, Repeat, TextLeft, Trash, Users, Video, X } from "@/components/icons"
+import { copyToClipboard } from "@/components/settings/InviteDialog"
 import { AnchoredPopover, type PopoverSide } from "@/components/ui/anchored-popover"
 import { SegmentedControl } from "@/components/ui/segmented-control"
 import { UserAvatar } from "@/components/ui/user-avatar"
@@ -18,6 +19,7 @@ import { Button } from "@/components/ui/button"
 import { cn } from "@/lib/utils"
 import { ItemMark } from "./EventBlock"
 import { guestName, RESPONSE_WORD, ResponseMark } from "./GuestPicker"
+import { meetingInvite } from "./invite"
 import { callWindow, itemTimeText, itemTitle, JOIN_LEAD_MINUTES, joinOpen, recurrenceText, reminderText, type CalendarItem } from "./items"
 import { useNow } from "./useNow"
 
@@ -31,6 +33,8 @@ const REPLIES: { value: Reply; label: string }[] = [
 
 const ICON_BUTTON =
   "flex size-[2rem] items-center justify-center rounded-full text-muted-foreground transition-colors duration-150 hover:bg-app-hover hover:text-foreground focus-visible:outline-none focus-visible:ring-[0.125rem] focus-visible:ring-ring max-lg:size-11"
+const LINK_BUTTON =
+  "flex items-center gap-1.5 rounded-md px-2 py-1.5 text-ui font-medium text-muted-foreground transition-colors duration-150 hover:bg-app-hover hover:text-foreground focus-visible:ring-[0.125rem] focus-visible:ring-ring focus-visible:outline-none max-lg:min-h-11"
 const ROW = "flex items-start gap-3 text-ui text-foreground"
 const ROW_ICON = "mt-0.5 size-[1rem] shrink-0 text-muted-foreground"
 
@@ -232,6 +236,15 @@ function Details({
     }
   }
 
+  // The occurrence shown, for people outside the workspace who join through the lobby
+  const invite = event?.video_call && joinable && saved ? meetingInvite(item, itemTitle(item), joinLink(eventRoom(event))) : null
+
+  const copyInvite = async () => {
+    if (!invite) return
+    if (await copyToClipboard(`${invite.subject}\n\n${invite.body}`)) toast.success("Invite copied")
+    else toast.error("Couldn't copy the invite")
+  }
+
   return (
     <div className="flex flex-col gap-3.5">
       <div className="-mr-2 flex items-center justify-end gap-0.5">
@@ -297,11 +310,7 @@ function Details({
               >
                 Join video call
               </Button>
-              <button
-                type="button"
-                onClick={() => void copyLink()}
-                className="flex items-center gap-1.5 rounded-md px-2 py-1.5 text-ui font-medium text-muted-foreground transition-colors duration-150 hover:bg-app-hover hover:text-foreground focus-visible:ring-[0.125rem] focus-visible:ring-ring focus-visible:outline-none max-lg:min-h-11"
-              >
+              <button type="button" onClick={() => void copyLink()} className={LINK_BUTTON}>
                 <Link aria-hidden="true" className="size-[0.95rem]" />
                 Copy join link
               </button>
@@ -310,6 +319,23 @@ function Details({
                   {joinHint(event, now)}
                 </p>
               )}
+            </div>
+          )}
+
+          {invite && (
+            <div
+              role="group"
+              aria-label="Invite people outside the workspace"
+              className="-mt-1.5 -ml-2 flex flex-wrap items-center gap-0.5 pl-7"
+            >
+              <a href={invite.mailto} className={LINK_BUTTON}>
+                <Mail aria-hidden="true" className="size-[0.95rem]" />
+                Email invite
+              </a>
+              <button type="button" onClick={() => void copyInvite()} className={LINK_BUTTON}>
+                <Copy aria-hidden="true" className="size-[0.95rem]" />
+                Copy invite
+              </button>
             </div>
           )}
 
