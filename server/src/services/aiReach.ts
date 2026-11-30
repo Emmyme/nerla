@@ -10,7 +10,7 @@ import { liveEvent, liveTask } from "../utils/trash"
 import { visibilityOf } from "./calendarQueries"
 import { dmAllowed, groupAccess } from "./chats"
 import { docLevelFor } from "./docs"
-import { loadFileFacts } from "./files"
+import { folderFacts, loadFileFacts } from "./files"
 import { callerMembership, projectReadAccess } from "./projectAccess"
 import { membersOf, resolveOrgs } from "./tenancy"
 
@@ -33,6 +33,10 @@ export async function canRead(viewer: ReachViewer, ref: ItemRef): Promise<boolea
       return !!(await docLevelFor(ref.id, viewer)).level
     case "file": {
       const loaded = await loadFileFacts(ref.id, viewer)
+      return !!loaded && can("view", loaded.facts, loaded.viewer)
+    }
+    case "folder": {
+      const loaded = await folderFacts(ref.id, viewer, db)
       return !!loaded && can("view", loaded.facts, loaded.viewer)
     }
     case "chat": {

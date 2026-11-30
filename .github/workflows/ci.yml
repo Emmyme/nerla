@@ -380,6 +380,7 @@ jobs:
           config: .grype.yaml
           fail-build: true
           severity-cutoff: high
+          output-format: table
       - name: Build web image
         run: docker build -f proxy/Dockerfile -t nerla-web:ci .
       - name: Scan web image with Grype
@@ -389,6 +390,7 @@ jobs:
           config: .grype.yaml
           fail-build: true
           severity-cutoff: high
+          output-format: table
       - run: node scripts/size-budgets.mjs server-image nerla-server:ci
 
   # The installer size is recorded, with no limit

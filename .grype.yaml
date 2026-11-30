@@ -14,3 +14,21 @@ ignore:
   - vulnerability: GO-2026-6865
     package: { name: github.com/klauspost/compress, version: v1.20.1, location: /usr/bin/caddy }
     reason: No Caddy release has the fix yet. Review by 2027-02-04
+  # Alpine 3.24 has no OpenSSL past 3.5.9-r1 with fixes for these yet. In both images only apk and busybox wget load
+  # libssl3 and libcrypto3: Node carries its own OpenSSL and Caddy is Go. The Dockerfiles upgrade OpenSSL on every
+  # build, so a fixed release no longer matches these rules and is scanned in full.
+  - vulnerability: CVE-2026-124709
+    package: { type: apk, version: 3.5.9-r1 }
+    reason: No fixed Alpine OpenSSL yet. Review by 2026-12-31
+  - vulnerability: CVE-2026-107494
+    package: { type: apk, version: 3.5.9-r1 }
+    reason: No fixed Alpine OpenSSL yet. Review by 2026-12-31
+  - vulnerability: CVE-2026-107493
+    package: { type: apk, version: 3.5.9-r1 }
+    reason: No fixed Alpine OpenSSL yet. Review by 2026-12-31
+  - vulnerability: CVE-2026-84786
+    package: { type: apk, version: 3.5.9-r1 }
+    reason: No fixed Alpine OpenSSL yet. Review by 2026-12-31
+  - vulnerability: CVE-2026-121482
+    package: { type: apk, version: 3.5.9-r1 }
+    reason: No fixed Alpine OpenSSL yet. Review by 2026-12-31

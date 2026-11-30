@@ -464,6 +464,18 @@ export async function folderFacts(
   }
 }
 
+/** How many folders and files below a folder would go to Trash with it */
+export async function folderContents(folderId: string, organizationId: string): Promise<{ folders: number; files: number }> {
+  const tree = await folderTree(folderId, organizationId, db)
+  const [row] = await db
+    .select({ files: sql<number>`count(*)::int` })
+    .from(fileAttachments)
+    .where(
+      and(inArray(fileAttachments.folderId, tree), isNull(fileAttachments.deletedAt), eq(fileAttachments.organizationId, organizationId)),
+    )
+  return { folders: Math.max(0, tree.length - 1), files: row?.files ?? 0 }
+}
+
 /**
  * Moves a folder to Trash with everything under it that is not there yet. A project folder may hold other
  * users' files, so only a project admin may trash one. Null when refused

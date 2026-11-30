@@ -19,13 +19,14 @@ describe("actAllowed", () => {
     expect(actAllowed("DELETE", `/api/tasks/${ID}`)).toBe(true)
     expect(actAllowed("POST", `/api/calendar/${ID}/restore`)).toBe(true)
     expect(actAllowed("POST", `/api/projects/${ID}/restore`)).toBe(true)
+    expect(actAllowed("DELETE", `/api/files/folders/${ID}`)).toBe(true)
   })
 
-  it("never reaches a delete for good, a folder or a project delete", () => {
+  it("never reaches a delete for good or a project delete", () => {
     expect(actAllowed("DELETE", `/api/tasks/${ID}/forever`)).toBe(false)
     expect(actAllowed("DELETE", `/api/calendar/${ID}/forever`)).toBe(false)
     expect(actAllowed("DELETE", `/api/files/${ID}/forever`)).toBe(false)
-    expect(actAllowed("DELETE", `/api/files/folders/${ID}`)).toBe(false)
+    expect(actAllowed("DELETE", `/api/files/folders/${ID}/forever`)).toBe(false)
     expect(actAllowed("DELETE", `/api/projects/${ID}`)).toBe(false)
     expect(actAllowed("DELETE", `/api/projects/${ID}/forever`)).toBe(false)
   })

@@ -113,10 +113,13 @@ tr '\n' '\0' <"$work/staged" | git checkout-index -z --stdin --prefix="$snap_hos
 [ -f "$snap/.semgrepignore" ] || cp .semgrepignore "$snap/" 2>/dev/null || : >"$snap/.semgrepignore"
 
 # 4. TruffleHog on the staged content, pinned by version and digest
+# A hung Docker never answers docker info, so it gets a time limit where timeout exists (not stock macOS)
+probe=
+command -v timeout >/dev/null 2>&1 && probe='timeout 10'
 if ! command -v docker >/dev/null 2>&1; then
   skip docker "TruffleHog secret scan"
-elif ! docker info >/dev/null 2>&1; then
-  echo "⚠ docker not running, TruffleHog secret scan skipped here. CI runs it on every PR."
+elif ! $probe docker info >/dev/null 2>&1; then
+  echo "⚠ docker not running or not answering, TruffleHog secret scan skipped here. CI runs it on every PR."
 elif ! docker image inspect "$trufflehog_image" >/dev/null 2>&1 &&
   ! { echo "-> Pulling the TruffleHog image once..." && docker pull -q "$trufflehog_image" >/dev/null 2>&1; }; then
   echo "⚠ TruffleHog image not found and could not be pulled, secret scan skipped here. CI runs it on every PR."

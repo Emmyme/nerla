@@ -21,7 +21,7 @@ export type TokenScopes = { areas: Partial<Record<ToolArea, "read" | "write">>; 
 export type ToolSpec = { type: "function"; function: { name: string; description: string; parameters: object } }
 
 /** Something a tool returned or changed. A DM's id is `dm:{a}:{b}` with the two ids in order */
-export type ItemRef = { kind: "task" | "project" | "doc" | "file" | "chat" | "event" | "person"; id: string }
+export type ItemRef = { kind: "task" | "project" | "doc" | "file" | "folder" | "chat" | "event" | "person"; id: string }
 
 /** One tool call an AI turn made and how it went, kept on its DM answer */
 export type AiAction = { tool: string; ok: boolean; error?: string; kind?: ItemRef["kind"]; id?: string; title?: string }
