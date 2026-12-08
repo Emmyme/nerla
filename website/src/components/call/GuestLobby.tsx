@@ -6,6 +6,7 @@ import { LoadingSpinner } from "@/components/ui/spinner"
 import { UserAvatar } from "@/components/ui/user-avatar"
 import type { JoinChoices } from "./devices"
 import { guestAvatar } from "./avatar"
+import { useApplyCameraBackground } from "./cameraBackground"
 import { PreviewVideo } from "./Prejoin"
 
 export function GuestLobby({
@@ -29,6 +30,7 @@ export function GuestLobby({
     video: cameraOn ? { deviceId: choices?.videoDeviceId, resolution: VideoPresets.h720.resolution } : false,
   })
   const videoTrack = cameraOn ? (tracks?.find((t) => t.kind === Track.Kind.Video) as LocalVideoTrack | undefined) : undefined
+  useApplyCameraBackground(videoTrack)
 
   return (
     <main className="flex min-h-window items-center justify-center bg-background p-4 sm:p-6">

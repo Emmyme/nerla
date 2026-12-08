@@ -23,6 +23,7 @@ import {
   Room,
   RoomEvent,
   VideoPresets,
+  type LocalVideoTrack,
   type ReconnectPolicy,
   type RemoteParticipant,
   type RoomConnectOptions,
@@ -40,6 +41,7 @@ import { isMeetingWindow, minimizeWindow, setMeetingMini, watchMinimize } from "
 import { setPresenceCall } from "@/lib/socket"
 import { CallPanel as PanelFrame } from "./CallPanel"
 import { CallStage, StageNotices } from "./CallStage"
+import { useApplyCameraBackground } from "./cameraBackground"
 import { CallTitlebar } from "./CallTitlebar"
 import { useShellTitlebar } from "@/components/Titlebar"
 import { ChatPanel } from "./ChatPanel"
@@ -109,6 +111,15 @@ function reportDeviceFailure(failure?: MediaDeviceFailure, kind?: MediaDeviceKin
     id: "call-device-problem",
     toasterId: CALL_TOASTER,
   })
+}
+
+const reportBackgroundFailure = () =>
+  toast.error("Your background didn't start. Pick it again, or pick None.", { id: "call-background-problem", toasterId: CALL_TOASTER })
+
+function CameraBackgroundEffect() {
+  const { cameraTrack } = useLocalParticipant()
+  useApplyCameraBackground(cameraTrack?.track as LocalVideoTrack | undefined, reportBackgroundFailure)
+  return null
 }
 
 const TOASTER_STYLE = { fontFamily: "inherit", "--width": "22rem" } as CSSProperties
@@ -534,6 +545,7 @@ export function CallRoom({
               onLeave={leave}
             />
             <RoomAudioRenderer />
+            <CameraBackgroundEffect />
           </LiveKitRoom>
         </TooltipProvider>
       </PortalContainer.Provider>

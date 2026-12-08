@@ -11,7 +11,9 @@ import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from "@/comp
 import { UserAvatar } from "@/components/ui/user-avatar"
 import { cn } from "@/lib/utils"
 import { avatarOf, guestAvatar } from "./avatar"
+import { BackgroundPicker } from "./BackgroundPicker"
 import { useNoHover } from "./CallIconButton"
+import { useApplyCameraBackground } from "./cameraBackground"
 import { DevicePicker } from "./DevicePicker"
 import { deviceProblem, isBlocked, loadChoices, saveChoices, type JoinChoices } from "./devices"
 import { presenceLine, type Presence } from "./presence"
@@ -137,6 +139,7 @@ export function Prejoin({
   // The hook keeps the last stopped tracks after a toggle, so only trust them while enabled
   const audioTrack = audioEnabled ? (audioTracks?.find((t) => t.kind === Track.Kind.Audio) as LocalAudioTrack | undefined) : undefined
   const videoTrack = videoEnabled ? (videoTracks?.find((t) => t.kind === Track.Kind.Video) as LocalVideoTrack | undefined) : undefined
+  useApplyCameraBackground(videoTrack)
 
   useEffect(() => {
     if (audioTrack) setGranted((g) => (g.audio ? g : { ...g, audio: true }))
@@ -244,6 +247,7 @@ export function Prejoin({
                 blocked={isBlocked(videoError)}
                 disabled={!videoEnabled}
               />
+              <BackgroundPicker />
             </div>
           </section>
 
