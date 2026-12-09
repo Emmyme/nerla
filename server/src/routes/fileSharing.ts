@@ -1,3 +1,4 @@
+import bcrypt from "bcryptjs"
 import type { FastifyInstance, FastifyReply, FastifyRequest } from "fastify"
 import { and, asc, desc, eq, gt, isNull, or, sql } from "drizzle-orm"
 import { db, fileAttachments, fileGrants, fileShareLinks, users } from "../db"
@@ -12,6 +13,7 @@ import { CLIENT_URL } from "../utils/clientUrl"
 import { capLevel, type DocLevel } from "../utils/docAccess"
 import { can, type FileAction, type FileFacts, type ViewerFacts } from "../utils/fileAccess"
 import { expiryDate, newLinkToken } from "../utils/fileLinks"
+import { BCRYPT_ROUNDS } from "../utils/passwordHash"
 import { presenceName } from "../utils/presence"
 import { parseBody, parseParams } from "../validation/helpers"
 import {
@@ -105,6 +107,7 @@ function linkDto(row: typeof fileShareLinks.$inferSelect) {
     id: row.id,
     url: linkUrl(row.token),
     expiresAt: row.expiresAt,
+    hasPassword: row.passwordHash !== null,
     downloadCount: row.downloadCount,
     createdAt: row.createdAt,
   }
@@ -230,6 +233,7 @@ function itemRoutes(fastify: FastifyInstance, kind: ItemKind, base: string) {
         createdBy: v.userId,
         organizationId: v.organizationId,
         expiresAt: expiryDate(body?.expiry ?? "7d", new Date()),
+        passwordHash: body?.password ? await bcrypt.hash(body.password, BCRYPT_ROUNDS) : null,
       })
       .returning()
     return reply.code(201).send(linkDto(row))

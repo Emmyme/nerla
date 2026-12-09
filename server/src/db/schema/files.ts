@@ -129,6 +129,7 @@ export const fileShareLinks = pgTable(
       .references(() => organizations.id, { onDelete: "cascade" }),
     expiresAt: timestamp("expires_at", { mode: "string" }),
     revokedAt: timestamp("revoked_at", { mode: "string" }),
+    passwordHash: varchar("password_hash", { length: 100 }),
     downloadCount: integer("download_count").default(0).notNull(),
     createdAt: timestamp("created_at", { mode: "string" }).defaultNow().notNull(),
   },

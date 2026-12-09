@@ -760,7 +760,9 @@ export const taskSummariesQuerySchema = z.object({
 
 export const fileGrantParamsSchema = z.object({ id: zUuidLower, userId: zUuidLower })
 
-export const fileLinkBodySchema = z.object({ expiry: z.enum(LINK_EXPIRIES).optional() }).optional()
+export const fileLinkBodySchema = z
+  .object({ expiry: z.enum(LINK_EXPIRIES).optional(), password: z.string().min(6).max(128).optional() })
+  .optional()
 
 export const fileLinkIdParamsSchema = z.object({ linkId: zUuidLower })
 

@@ -1,0 +1,1 @@
+ALTER TABLE "file_share_links" ADD COLUMN "password_hash" varchar(100);
