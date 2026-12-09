@@ -40,6 +40,5 @@ yarn-error.log*
 *.tsbuildinfo
 next-env.d.ts
 
-# clerk configuration (can include secrets)
-/.clerk/
 /public/excalidraw-assets/
+/public/mediapipe/vision_wasm_internal.*

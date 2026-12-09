@@ -75,8 +75,23 @@ const excalidrawFonts: Plugin = {
   },
 }
 
+// Only the SIMD runtime, which every browser that can run a background has. The desktop app keeps it too, unlike the
+// fonts above, as its CSP loads scripts from the app alone
+const mediapipeRuntime: Plugin = {
+  name: "nerla-mediapipe-runtime",
+  apply: () => !process.env.VITEST,
+  buildStart() {
+    // The copy the processor itself imports, so the runtime always matches it
+    const processors = createRequire(import.meta.url).resolve("@livekit/track-processors")
+    const source = join(dirname(createRequire(processors).resolve("@mediapipe/tasks-vision")), "wasm")
+    for (const file of ["vision_wasm_internal.js", "vision_wasm_internal.wasm"]) {
+      cpSync(join(source, file), fileURLToPath(new URL(`./public/mediapipe/${file}`, import.meta.url)))
+    }
+  },
+}
+
 const config = {
-  plugins: [react(), notices, excalidrawFonts],
+  plugins: [react(), notices, excalidrawFonts, mediapipeRuntime],
   resolve: {
     alias: {
       // The "@/*" path alias from tsconfig

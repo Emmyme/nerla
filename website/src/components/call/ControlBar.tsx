@@ -28,6 +28,7 @@ import { FADE_MOTION, SHEET_MOTION } from "@/lib/motion"
 import { formatElapsed } from "@/lib/dates"
 import { cn, keepToasts } from "@/lib/utils"
 import { CALL_FOCUS, CallIconButton, useNoHover } from "./CallIconButton"
+import { BackgroundPicker } from "./BackgroundPicker"
 import { DevicePicker } from "./DevicePicker"
 import { deviceProblem, loadChoices, saveChoices } from "./devices"
 import { CALL_TOASTER } from "./incoming"
@@ -324,6 +325,7 @@ function MoreMenu({
               granted={Boolean(cameraTrack?.track)}
             />
           </div>
+          <BackgroundPicker labelled />
         </Dialog.Content>
       </Dialog.Portal>
     </Dialog.Root>

@@ -3530,10 +3530,29 @@ __metadata:
   languageName: node
   linkType: hard
 
+"@livekit/track-processors@npm:^0.9.0":
+  version: 0.9.0
+  resolution: "@livekit/track-processors@npm:0.9.0"
+  dependencies:
+    "@mediapipe/tasks-vision": "npm:0.10.14"
+  peerDependencies:
+    "@types/dom-mediacapture-transform": ^0.1.9
+    livekit-client: ^1.12.0 || ^2.1.0
+  checksum: 10c0/865e3e8ecf89eece0270051b7f4723ceec7bea0a37b7af9737181d5b4034cd128d43eae1d7c078a1b5eb62100928a09ee3d8db66a87fd58835494a7cbc148d77
+  languageName: node
+  linkType: hard
+
 "@lukeed/ms@npm:^2.0.2":
   version: 2.0.2
   resolution: "@lukeed/ms@npm:2.0.2"
   checksum: 10c0/843b922717313bcde4943f478145d8bc13115b9b91d83bbaed53739b5644122984412310aed574792f4e6b492f2cbda178175f601856d310f67e14834c3f17a0
+  languageName: node
+  linkType: hard
+
+"@mediapipe/tasks-vision@npm:0.10.14":
+  version: 0.10.14
+  resolution: "@mediapipe/tasks-vision@npm:0.10.14"
+  checksum: 10c0/dea1d094153fcb91e76d1a266b6a79baf9cbdd106a786adc0236ded87099b5242c89e0e5b73a3f5d57d7e23ff657dd37f40b9261e12a330762041cd9549fadcc
   languageName: node
   linkType: hard
 
@@ -15431,6 +15450,7 @@ __metadata:
     "@fontsource/jetbrains-mono": "npm:^5.1.0"
     "@hocuspocus/provider": "npm:^4.7.1"
     "@livekit/components-react": "npm:^2.9.20"
+    "@livekit/track-processors": "npm:^0.9.0"
     "@phosphor-icons/react": "npm:^2.1.7"
     "@radix-ui/react-avatar": "npm:^1.1.10"
     "@radix-ui/react-dialog": "npm:^1.1.6"

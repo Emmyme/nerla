@@ -689,6 +689,10 @@ const LIVEKIT = `## LiveKit
 
 Nerla's calls are built on the LiveKit client libraries, and the server mints call tokens with the LiveKit server SDK. They are licensed under the Apache License, Version 2.0, and are used without modification. The packages are made by LiveKit, Inc. Keep their licence texts, and this notice, with any copy of Nerla you distribute.
 `
+const SELFIE_SEGMENTER = `## Camera background model
+
+Camera backgrounds in calls find the person in the picture with Google's MediaPipe Selfie Segmentation model (\`selfie_segmenter.tflite\`, the square 256 x 256 float16 model), which ships unmodified in \`mediapipe/\` next to \`index.html\`. It is made by Google and licensed under the Apache License, Version 2.0, as its model card states: https://storage.googleapis.com/mediapipe-assets/Model%20Card%20MediaPipe%20Selfie%20Segmentation.pdf. The MediaPipe runtime that runs it is \`@mediapipe/tasks-vision\`, listed below.
+`
 const LIVEKIT_SERVER = `## LiveKit
 
 The server mints call tokens with the LiveKit server SDK (\`livekit-server-sdk\`). It is licensed under the Apache License, Version 2.0, and is used without modification. It is made by LiveKit, Inc. Keep its licence text, and this notice, with any copy of the server you distribute.
@@ -855,6 +859,7 @@ function websiteDocument({ web, crates, fonts, bundled, groups, ofl, gpl, hash }
     fontsSection(fonts, ofl, gpl),
     "## Icons, images and sounds\n",
     "Icons come from Phosphor Icons (`@phosphor-icons/react`, MIT), listed below. The cat logo, the app icons, the favicon and the illustrations are Nerla's own. Nerla ships no third-party images or sounds.\n",
+    SELFIE_SEGMENTER,
     RUNTIME,
     bundledSection(bundled),
     `## Website packages (${web.length})\n`,
