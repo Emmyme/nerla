@@ -775,6 +775,8 @@ export const publicLinkParamsSchema = z.object({ token: linkToken })
 
 export const publicLinkQuerySchema = z.object({ folderId: zUuidLower.optional(), cursor: z.string().max(1600).optional() })
 
+export const publicUnlockBodySchema = z.object({ password: z.string().min(1).max(128) })
+
 export const publicDownloadParamsSchema = z.object({ token: linkToken, fileId: zUuidLower })
 
 export const notificationListQuerySchema = z.object({ cursor: z.string().max(200).optional() })
