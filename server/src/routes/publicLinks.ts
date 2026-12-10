@@ -1,13 +1,19 @@
+import bcrypt from "bcryptjs"
 import type { FastifyInstance, FastifyReply, FastifyRequest } from "fastify"
 import { and, asc, eq, gt, isNull, sql, type SQL } from "drizzle-orm"
 import { db, fileAttachments, fileFolders, fileShareLinks, users } from "../db"
 import { decodeCursor, encodeCursor, type Cursor } from "../services/fileQueries"
 import { sendDownload } from "../services/storage"
 import { linkState } from "../utils/fileLinks"
-import { publicDownloadParamsSchema, publicLinkParamsSchema, publicLinkQuerySchema } from "../validation/schemas"
+import { isLinkUnlocked, LINK_UNLOCK_COOKIE, setLinkUnlockCookie, signLinkUnlock } from "../utils/linkUnlock"
+import { createTryCounter } from "../utils/tryCounter"
+import { publicDownloadParamsSchema, publicLinkParamsSchema, publicLinkQuerySchema, publicUnlockBodySchema } from "../validation/schemas"
 
 const publicRateLimit = { max: 30, timeWindow: "1 minute" as const }
 const GONE = { error: "Link not found" }
+const LOCKED = { error: "Password required", locked: true }
+// Guesses at one link from many addresses count together
+const linkTries = createTryCounter({ max: 10, windowMs: 5 * 60_000, kept: 5000 })
 const OPAQUE = "application/octet-stream"
 const MAX_FOLDER_DEPTH = 64
 const PAGE = 200
@@ -27,6 +33,9 @@ type FolderReach = {
 }
 
 type Resolved = { link: LinkRow; organizationId: string } & ({ kind: "file"; file: FileRow } | { kind: "folder"; reach: FolderReach })
+
+const isLocked = (request: FastifyRequest, { link }: Resolved, now: Date) =>
+  !!link.passwordHash && !isLinkUnlocked(request.cookies[LINK_UNLOCK_COOKIE], link.id, now)
 
 /** A user's removal ends the links the user owns, and a project item's links end with their creator's removal */
 async function removedAt(userId: string): Promise<string | null> {
@@ -135,14 +144,49 @@ async function publicLinkRoutes(fastify: FastifyInstance) {
     reply.header("Cache-Control", "no-store")
   })
 
+  fastify.post(
+    "/:token/unlock",
+    {
+      config: {
+        rateLimit: {
+          max: 5,
+          timeWindow: "1 minute",
+          keyGenerator: (r: FastifyRequest) => `${r.ip}|${(r.params as { token?: string }).token}`,
+        },
+      },
+    },
+    async (request: FastifyRequest, reply: FastifyReply) => {
+      const params = parsed(publicLinkParamsSchema, request.params)
+      const body = parsed(publicUnlockBodySchema, request.body)
+      if (!params) return reply.code(404).send(GONE)
+      if (!body) return reply.code(400).send({ error: "Enter the password" })
+      const now = new Date()
+      const resolved = await resolveLink(params.token, now)
+      const { link } = resolved ?? {}
+      if (!link?.passwordHash) return reply.code(404).send(GONE)
+
+      const tries = linkTries.take(link.id)
+      if (tries !== true) {
+        const seconds = Math.max(1, Math.ceil((tries.until - Date.now()) / 1000))
+        return reply.code(429).header("retry-after", String(seconds)).send({ error: "Too many tries, try again later" })
+      }
+      if (!(await bcrypt.compare(body.password, link.passwordHash))) return reply.code(401).send({ error: "Wrong password" })
+      linkTries.giveBack(link.id)
+      setLinkUnlockCookie(reply, params.token, signLinkUnlock(link.id, link.expiresAt, now))
+      return reply.code(204).send()
+    },
+  )
+
   fastify.get("/:token", { config: { rateLimit: publicRateLimit } }, async (request: FastifyRequest, reply: FastifyReply) => {
     const params = parsed(publicLinkParamsSchema, request.params)
     const query = parsed(publicLinkQuerySchema, request.query)
     if (!params || !query) return reply.code(404).send(GONE)
     const cursor = query.cursor ? readCursor(query.cursor) : null
     if (query.cursor && !cursor) return reply.code(404).send(GONE)
-    const resolved = await resolveLink(params.token, new Date())
+    const now = new Date()
+    const resolved = await resolveLink(params.token, now)
     if (!resolved) return reply.code(404).send(GONE)
+    if (isLocked(request, resolved, now)) return reply.code(401).send(LOCKED)
 
     if (resolved.kind === "file") {
       if (query.folderId || cursor) return reply.code(404).send(GONE)
@@ -235,8 +279,10 @@ async function publicLinkRoutes(fastify: FastifyInstance) {
     async (request: FastifyRequest, reply: FastifyReply) => {
       const params = parsed(publicDownloadParamsSchema, request.params)
       if (!params) return reply.code(404).send(GONE)
-      const resolved = await resolveLink(params.token, new Date())
+      const now = new Date()
+      const resolved = await resolveLink(params.token, now)
       if (!resolved) return reply.code(404).send(GONE)
+      if (isLocked(request, resolved, now)) return reply.code(401).send(LOCKED)
 
       let file: FileRow | null = null
       if (resolved.kind === "file") {

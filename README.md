@@ -39,7 +39,7 @@ Papers are documents and boards are whiteboards. Both are edited live together. 
 
 ### Files
 
-Folders, uploads and previews, shared with teammates or through an outside link. Anything deleted waits in Trash for 30 days before it is gone.
+Folders, uploads and previews, shared with teammates or through an outside link that can have a password. Anything deleted waits in Trash for 30 days before it is gone.
 
 ### Time tracking
 

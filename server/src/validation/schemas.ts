@@ -760,7 +760,9 @@ export const taskSummariesQuerySchema = z.object({
 
 export const fileGrantParamsSchema = z.object({ id: zUuidLower, userId: zUuidLower })
 
-export const fileLinkBodySchema = z.object({ expiry: z.enum(LINK_EXPIRIES).optional() }).optional()
+export const fileLinkBodySchema = z
+  .object({ expiry: z.enum(LINK_EXPIRIES).optional(), password: z.string().min(6).max(128).optional() })
+  .optional()
 
 export const fileLinkIdParamsSchema = z.object({ linkId: zUuidLower })
 
@@ -772,6 +774,8 @@ const linkToken = z.string().regex(/^[A-Za-z0-9_-]{43}$/)
 export const publicLinkParamsSchema = z.object({ token: linkToken })
 
 export const publicLinkQuerySchema = z.object({ folderId: zUuidLower.optional(), cursor: z.string().max(1600).optional() })
+
+export const publicUnlockBodySchema = z.object({ password: z.string().min(1).max(128) })
 
 export const publicDownloadParamsSchema = z.object({ token: linkToken, fileId: zUuidLower })
 

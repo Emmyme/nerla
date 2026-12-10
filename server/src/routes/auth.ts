@@ -21,9 +21,10 @@ import { emailReset } from "../services/emailJobs"
 import { setAuthCookie, clearAuthCookie, isKnownDevice, rememberDevice } from "../utils/authCookie"
 import { generateResetToken, isResetTokenExpired, resetTokenMatches } from "../utils/resetTokens"
 import { hashToken } from "../utils/tokenScopes"
+import { BCRYPT_ROUNDS } from "../utils/passwordHash"
+import { createTryCounter } from "../utils/tryCounter"
 import { tooManyRequests } from "./helpers"
 
-const BCRYPT_ROUNDS = 12
 /** A hash at BCRYPT_ROUNDS of a random string nobody kept, compared when an account is missing */
 // nosemgrep: generic.secrets.security.detected-bcrypt-hash.detected-bcrypt-hash -- a hash of a discarded random string, not a credential
 const DUMMY_HASH = "$2a$12$Sl9CqyB1bblAOhq3dpRXvux5u987rs6GhO0e41JWcjSJfWoYkZD12"
@@ -106,27 +107,7 @@ async function rejoinIfInvitedBack(userId: string): Promise<void> {
 }
 
 // Strangers get 10 tries an email from all addresses together. A browser that signed in to it before skips this count
-const FAILED_SIGNINS_MAX = 10
-const FAILED_SIGNINS_MS = 60_000
-const FAILED_SIGNINS_KEPT = 5000
-// shortcut: counts sit in this process's memory like the other limits. Past FAILED_SIGNINS_KEPT emails the expired go first, then the oldest
-const failedSignins = new Map<string, { count: number; until: number }>()
-
-/** Takes one try for this email before the password is checked, so tries sent all at once still count. When none are left it gives when they come back */
-function takeSigninTry(key: string): { until: number } | true {
-  const now = Date.now()
-  const live = failedSignins.get(key)
-  const entry = live && live.until > now ? live : { count: 0, until: now + FAILED_SIGNINS_MS }
-  if (entry.count >= FAILED_SIGNINS_MAX) return entry
-  entry.count++
-  failedSignins.delete(key)
-  failedSignins.set(key, entry)
-  if (failedSignins.size > FAILED_SIGNINS_KEPT) {
-    for (const [k, e] of failedSignins) if (e.until <= now) failedSignins.delete(k)
-    if (failedSignins.size > FAILED_SIGNINS_KEPT) failedSignins.delete(failedSignins.keys().next().value!)
-  }
-  return true
-}
+const signinTries = createTryCounter({ max: 10, windowMs: 60_000, kept: 5000 })
 
 async function authRoutes(fastify: FastifyInstance) {
   // Guesses at one account from many addresses count together. The reply is the per-address one, so it never says whether the account exists
@@ -421,7 +402,7 @@ async function authRoutes(fastify: FastifyInstance) {
       })
       // The try is taken before the compare, with no wait between, so tries sent all at once still count. A good sign-in clears it
       if (!isKnownDevice(request, email, user?.passwordHash)) {
-        const taken = takeSigninTry(emailOf(request))
+        const taken = signinTries.take(emailOf(request))
         if (taken !== true) return tooMany(reply, Math.ceil((taken.until - Date.now()) / 1000))
       }
 
@@ -430,7 +411,7 @@ async function authRoutes(fastify: FastifyInstance) {
       if (!user?.passwordHash || !ok) {
         return reply.status(401).send({ error: "Invalid email or password" })
       }
-      failedSignins.delete(emailOf(request))
+      signinTries.clear(emailOf(request))
       const known = rememberDevice(request, reply, email, user.passwordHash)
 
       await db.update(users).set({ lastLoginAt: new Date().toISOString() }).where(eq(users.id, user.id))

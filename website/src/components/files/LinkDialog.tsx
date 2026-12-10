@@ -1,6 +1,7 @@
 import { useEffect, useId, useRef, useState } from "react"
 import { toast } from "sonner"
-import { Copy } from "@/components/icons"
+import { Field } from "@/components/auth/parts"
+import { Copy, Lock } from "@/components/icons"
 import { LoadingSpinner } from "@/components/ui/spinner"
 import { copyToClipboard } from "@/components/settings/InviteDialog"
 import { LoadError } from "@/components/settings/LoadState"
@@ -23,6 +24,7 @@ const EXPIRIES: { value: LinkExpiry; label: string }[] = [
 
 const COPY_FAILED = "Couldn't copy the link. Select it and copy it yourself."
 const SHOWN_LINKS = 3
+const MIN_PASSWORD = 6
 const LOAD_FAILED = "Couldn't load the links."
 
 export const downloadCount = (count: number) => (count === 1 ? "1 download" : `${count} downloads`)
@@ -46,6 +48,8 @@ export function LinkDialog({ row, onClose }: { row: RowItem | null; onClose: () 
   const [attempt, setAttempt] = useState(0)
   const [expiry, setExpiry] = useState<LinkExpiry>("7d")
   const [fresh, setFresh] = useState<FileShareLink | null>(null)
+  const [needPassword, setNeedPassword] = useState(false)
+  const [password, setPassword] = useState("")
   const [creating, setCreating] = useState(false)
   const [turningOff, setTurningOff] = useState<string | null>(null)
   const [error, setError] = useState<string | null>(null)
@@ -61,6 +65,8 @@ export function LinkDialog({ row, onClose }: { row: RowItem | null; onClose: () 
   useEffect(() => {
     setFresh(null)
     setExpiry("7d")
+    setNeedPassword(false)
+    setPassword("")
     setError(null)
     setShowAll(false)
   }, [kind, id])
@@ -89,8 +95,10 @@ export function LinkDialog({ row, onClose }: { row: RowItem | null; onClose: () 
     setCreating(true)
     setError(null)
     try {
-      const link = await fileSharingAPI.createLink(kind, id, expiry)
+      const link = await fileSharingAPI.createLink(kind, id, expiry, needPassword ? password : undefined)
       setFresh(link)
+      setNeedPassword(false)
+      setPassword("")
       setLinks((current) => [link, ...(current ?? [])])
       requestAnimationFrame(() => field.current?.select())
     } catch (err) {
@@ -128,29 +136,65 @@ export function LinkDialog({ row, onClose }: { row: RowItem | null; onClose: () 
     <BaseModal isOpen={row !== null} onClose={onClose} title={title} maxWidth="md">
       <div className="flex flex-col gap-5 p-6">
         {canCreate && (
-          <div className="flex flex-col gap-2">
+          <form
+            className="flex flex-col gap-2"
+            onSubmit={(event) => {
+              event.preventDefault()
+              if (!creating && !(needPassword && password.length < MIN_PASSWORD)) void create()
+            }}
+          >
             <label htmlFor={`${ids}-expiry`} className="text-ui font-medium text-muted-foreground">
               Expires after
             </label>
-            <div className="flex flex-wrap items-center gap-2">
-              <Select value={expiry} onValueChange={(value) => setExpiry(value as LinkExpiry)}>
-                <SelectTrigger id={`${ids}-expiry`} className="w-[9rem] border-transparent bg-app-sunk font-medium">
-                  <SelectValue />
-                </SelectTrigger>
-                <SelectContent>
-                  {EXPIRIES.map((option) => (
-                    <SelectItem key={option.value} value={option.value}>
-                      {option.label}
-                    </SelectItem>
-                  ))}
-                </SelectContent>
-              </Select>
-              <Button type="button" onClick={() => void create()} disabled={creating} aria-busy={creating || undefined}>
-                Create link
-              </Button>
-            </div>
-            <p className="text-caption text-muted-foreground">Anyone with the link can view and download this.</p>
-          </div>
+            <Select value={expiry} onValueChange={(value) => setExpiry(value as LinkExpiry)}>
+              <SelectTrigger id={`${ids}-expiry`} className="w-[9rem] border-transparent bg-app-sunk font-medium">
+                <SelectValue />
+              </SelectTrigger>
+              <SelectContent>
+                {EXPIRIES.map((option) => (
+                  <SelectItem key={option.value} value={option.value}>
+                    {option.label}
+                  </SelectItem>
+                ))}
+              </SelectContent>
+            </Select>
+            <label htmlFor={`${ids}-protect`} className="flex w-fit cursor-pointer items-center gap-2 py-1 text-ui text-foreground">
+              <input
+                id={`${ids}-protect`}
+                type="checkbox"
+                checked={needPassword}
+                onChange={(event) => setNeedPassword(event.target.checked)}
+                className="size-[1rem] accent-[var(--color-accent)]"
+              />
+              Require a password
+            </label>
+            {needPassword && (
+              <Field
+                id={`${ids}-password`}
+                label="Password"
+                hint={`At least ${MIN_PASSWORD} characters. Share it separately from the link.`}
+                type="password"
+                autoComplete="new-password"
+                spellCheck={false}
+                maxLength={128}
+                value={password}
+                onChange={(event) => setPassword(event.target.value)}
+              />
+            )}
+            <Button
+              type="submit"
+              className="self-start"
+              disabled={creating || (needPassword && password.length < MIN_PASSWORD)}
+              aria-busy={creating || undefined}
+            >
+              Create link
+            </Button>
+            <p className="text-caption text-muted-foreground">
+              {needPassword
+                ? "Anyone with the link and the password can view and download this."
+                : "Anyone with the link can view and download this."}
+            </p>
+          </form>
         )}
 
         <div className="flex flex-col gap-2">
@@ -185,6 +229,12 @@ export function LinkDialog({ row, onClose }: { row: RowItem | null; onClose: () 
                       <span className="flex min-w-0 flex-1 flex-col">
                         <span className="flex items-center gap-2 text-ui font-medium text-foreground">
                           {expiryText(link.expiresAt)}
+                          {link.hasPassword && (
+                            <span className="flex items-center gap-1 text-caption font-normal text-muted-foreground">
+                              <Lock aria-hidden="true" className="size-[0.8rem]" />
+                              Password
+                            </span>
+                          )}
                           {isNew && (
                             <span className="rounded-full bg-app-pistachio px-1.5 text-micro leading-[1.25rem] font-semibold text-app-pistachio-ink">
                               New
