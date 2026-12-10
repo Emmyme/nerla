@@ -2,12 +2,28 @@
 
 Thanks for your interest in contributing to Nerla! Here's how to get started. You don't need to know the repo, every step is below.
 
+- [Getting started](#getting-started) and [development setup](#development-setup)
+- [How the code is laid out](#how-the-code-is-laid-out) and its [key choices](#key-choices)
+- [Formatting and lint](#formatting-and-lint), [tests](#tests) and [end-to-end tests](#end-to-end-tests)
+- [Changing the database](#changing-the-database), [background jobs](#background-jobs) and [seed data](#seed-data)
+- [Commit messages](#commit-messages), [the commit hook](#the-commit-hook) and [cutting a release](#cutting-a-release-maintainers)
+- [Pull request guidelines](#pull-request-guidelines) and [rules the checks enforce](#rules-the-checks-enforce)
+- [Reporting bugs](#reporting-bugs) and [security issues](#security-issues)
+
 ## Getting started
 
 1. Fork the repository and clone your fork.
 2. Run `./setup-dev.sh` once, or `setup.ps1` on Windows. It writes a `.env` with development secrets and starts the services in Docker. You can also copy `.env.example` to `.env` yourself and run `docker compose up -d`.
 3. Run `yarn install`. It installs every workspace and sets `core.hooksPath` in your clone, so the commit hook runs. If git can't be configured it prints a warning instead. Then run `git config core.hooksPath .githooks` yourself.
 4. Create a feature branch from `main`.
+
+In short, after cloning your fork:
+
+```bash
+./setup-dev.sh        # or setup.ps1 on Windows
+yarn install
+yarn dev:web          # then open http://localhost:3001
+```
 
 ## Development setup
 
@@ -201,9 +217,9 @@ When the hook blocks, it says why. Fix what it reports and commit again. Please 
 
 The first commit in a fresh clone takes a couple of minutes while the typechecks build their cache. Later commits take seconds.
 
-## Cutting a release
+## Cutting a release (maintainers)
 
-Merge to main and wait for green CI, then tag the merge and push the tag:
+Only a maintainer with push access to the repository can release. Merge to main and wait for green CI, then tag the merge and push the tag:
 
 ```bash
 git tag vX.Y.Z && git push origin vX.Y.Z
@@ -215,7 +231,7 @@ The tag starts the release workflow. It publishes signed images for amd64 and ar
 
 - Keep PRs focused, one feature or fix per PR
 - Write commit messages as described in [Commit messages](#commit-messages)
-- Make sure `yarn format:check`, `yarn lint`, `yarn knip` and `yarn test` pass. CI runs them on every PR, with both typechecks, the scans and a server boot check
+- Make sure `yarn format:check`, `yarn lint`, `yarn knip`, `yarn test`, `yarn workspace server typecheck` and `yarn workspace website typecheck` pass, and `yarn test:e2e` too when you change a user journey. CI runs them on every PR, with the scans and a server boot check
 - Update documentation if your changes affect setup or usage
 
 ## Code style
@@ -238,12 +254,9 @@ The tag starts the release workflow. It publishes signed images for amd64 and ar
 
 ## Reporting bugs
 
-Open a GitHub issue with:
+Open a GitHub issue with the bug report form. It asks you to describe the bug, the steps to reproduce it, what you expected, and your platform and operating system.
 
-- Steps to reproduce
-- Expected behavior
-- Actual behavior
-- Environment details (OS, browser, etc.)
+For questions and ideas, use [Discussions](https://github.com/Emmyme/nerla/discussions) instead.
 
 ## Security issues
 
