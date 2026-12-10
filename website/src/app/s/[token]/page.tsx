@@ -128,6 +128,7 @@ export default function PublicLink() {
     publicLinksAPI.view(token, { folderId }, abort.signal).then(
       (next) => {
         setListing(next)
+        setUnlocked(false)
         if (!first.current) heading.current?.focus()
         first.current = false
       },
@@ -187,6 +188,7 @@ export default function PublicLink() {
         onGone={() => setFailed("gone")}
         onUnlocked={() => {
           setUnlocked(true)
+          first.current = false
           setAttempt((n) => n + 1)
         }}
       />

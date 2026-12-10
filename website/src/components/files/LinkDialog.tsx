@@ -136,32 +136,28 @@ export function LinkDialog({ row, onClose }: { row: RowItem | null; onClose: () 
     <BaseModal isOpen={row !== null} onClose={onClose} title={title} maxWidth="md">
       <div className="flex flex-col gap-5 p-6">
         {canCreate && (
-          <div className="flex flex-col gap-2">
+          <form
+            className="flex flex-col gap-2"
+            onSubmit={(event) => {
+              event.preventDefault()
+              if (!creating && !(needPassword && password.length < MIN_PASSWORD)) void create()
+            }}
+          >
             <label htmlFor={`${ids}-expiry`} className="text-ui font-medium text-muted-foreground">
               Expires after
             </label>
-            <div className="flex flex-wrap items-center gap-2">
-              <Select value={expiry} onValueChange={(value) => setExpiry(value as LinkExpiry)}>
-                <SelectTrigger id={`${ids}-expiry`} className="w-[9rem] border-transparent bg-app-sunk font-medium">
-                  <SelectValue />
-                </SelectTrigger>
-                <SelectContent>
-                  {EXPIRIES.map((option) => (
-                    <SelectItem key={option.value} value={option.value}>
-                      {option.label}
-                    </SelectItem>
-                  ))}
-                </SelectContent>
-              </Select>
-              <Button
-                type="button"
-                onClick={() => void create()}
-                disabled={creating || (needPassword && password.length < MIN_PASSWORD)}
-                aria-busy={creating || undefined}
-              >
-                Create link
-              </Button>
-            </div>
+            <Select value={expiry} onValueChange={(value) => setExpiry(value as LinkExpiry)}>
+              <SelectTrigger id={`${ids}-expiry`} className="w-[9rem] border-transparent bg-app-sunk font-medium">
+                <SelectValue />
+              </SelectTrigger>
+              <SelectContent>
+                {EXPIRIES.map((option) => (
+                  <SelectItem key={option.value} value={option.value}>
+                    {option.label}
+                  </SelectItem>
+                ))}
+              </SelectContent>
+            </Select>
             <label htmlFor={`${ids}-protect`} className="flex w-fit cursor-pointer items-center gap-2 py-1 text-ui text-foreground">
               <input
                 id={`${ids}-protect`}
@@ -178,15 +174,27 @@ export function LinkDialog({ row, onClose }: { row: RowItem | null; onClose: () 
                 label="Password"
                 hint={`At least ${MIN_PASSWORD} characters. Share it separately from the link.`}
                 type="password"
-                autoComplete="off"
+                autoComplete="new-password"
                 spellCheck={false}
                 maxLength={128}
                 value={password}
                 onChange={(event) => setPassword(event.target.value)}
               />
             )}
-            <p className="text-caption text-muted-foreground">Anyone with the link can view and download this.</p>
-          </div>
+            <Button
+              type="submit"
+              className="self-start"
+              disabled={creating || (needPassword && password.length < MIN_PASSWORD)}
+              aria-busy={creating || undefined}
+            >
+              Create link
+            </Button>
+            <p className="text-caption text-muted-foreground">
+              {needPassword
+                ? "Anyone with the link and the password can view and download this."
+                : "Anyone with the link can view and download this."}
+            </p>
+          </form>
         )}
 
         <div className="flex flex-col gap-2">

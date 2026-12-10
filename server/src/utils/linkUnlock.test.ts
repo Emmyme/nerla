@@ -21,7 +21,7 @@ describe("link unlock cookie", () => {
   })
 
   it("ends with the link's expiry when that is sooner", () => {
-    const value = signLinkUnlock("link-1", later(2).toISOString(), now)
+    const value = signLinkUnlock("link-1", "2026-01-01 02:00:00", now)
     expect(isLinkUnlocked(value, "link-1", later(1))).toBe(true)
     expect(isLinkUnlocked(value, "link-1", later(3))).toBe(false)
   })

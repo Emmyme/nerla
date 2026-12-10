@@ -36,8 +36,8 @@ describe("LinkDialog passwords", () => {
     await user.type(screen.getByLabelText("Password"), "6")
     expect(create).toBeEnabled()
     await user.clear(screen.getByLabelText("Password"))
-    await user.type(screen.getByLabelText("Password"), "test-password")
-    await user.click(create)
+    expect(screen.getByText("Anyone with the link and the password can view and download this.")).toBeInTheDocument()
+    await user.type(screen.getByLabelText("Password"), "test-password{Enter}")
     expect(fileSharingAPI.createLink).toHaveBeenCalledWith("file", "f1", "7d", "test-password")
   })
 

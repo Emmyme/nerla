@@ -14,9 +14,6 @@ const GONE = { error: "Link not found" }
 const LOCKED = { error: "Password required", locked: true }
 // Guesses at one link from many addresses count together
 const linkTries = createTryCounter({ max: 10, windowMs: 5 * 60_000, kept: 5000 })
-
-const isLocked = (request: FastifyRequest, { link }: Resolved, now: Date) =>
-  !!link.passwordHash && !isLinkUnlocked(request.cookies[LINK_UNLOCK_COOKIE], link.id, now)
 const OPAQUE = "application/octet-stream"
 const MAX_FOLDER_DEPTH = 64
 const PAGE = 200
@@ -36,6 +33,9 @@ type FolderReach = {
 }
 
 type Resolved = { link: LinkRow; organizationId: string } & ({ kind: "file"; file: FileRow } | { kind: "folder"; reach: FolderReach })
+
+const isLocked = (request: FastifyRequest, { link }: Resolved, now: Date) =>
+  !!link.passwordHash && !isLinkUnlocked(request.cookies[LINK_UNLOCK_COOKIE], link.id, now)
 
 /** A user's removal ends the links the user owns, and a project item's links end with their creator's removal */
 async function removedAt(userId: string): Promise<string | null> {

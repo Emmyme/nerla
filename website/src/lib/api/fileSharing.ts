@@ -85,6 +85,7 @@ export const publicLinksAPI = {
     signal?: AbortSignal,
   ): Promise<PublicListing> => {
     const search = queryOf(query)
+    // shortcut: in the desktop app the unlock cookie (SameSite=Lax, server origin) isn't sent on cross-site fetches, so a protected link shows the blocked-cookie message there; share links open in a browser, lift it if the desktop app opens them itself
     const res = await fetch(`${getApiBaseUrl()}/public/links/${encodeURIComponent(token)}${search ? `?${search}` : ""}`, {
       credentials: "include",
       signal,

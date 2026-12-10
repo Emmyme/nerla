@@ -1,5 +1,6 @@
 import { createHmac, hkdfSync, timingSafeEqual } from "node:crypto"
 import type { FastifyReply } from "fastify"
+import { serverInstant } from "./chatAccess"
 
 export const LINK_UNLOCK_COOKIE = "nerla_link_unlock"
 const LIFETIME_MS = 12 * 60 * 60 * 1000
@@ -12,7 +13,7 @@ const sign = (payload: string) =>
 
 /** The proof that a visitor typed a link's password: good for 12 hours, or until the link expires if that is sooner */
 export function signLinkUnlock(linkId: string, linkExpiresAt: string | null, now: Date): string {
-  const expires = Math.min(now.getTime() + LIFETIME_MS, linkExpiresAt ? Date.parse(linkExpiresAt) : Infinity)
+  const expires = Math.min(now.getTime() + LIFETIME_MS, linkExpiresAt ? serverInstant(linkExpiresAt) : Infinity)
   const payload = `${linkId}.${expires}`
   return `${payload}.${sign(payload)}`
 }
