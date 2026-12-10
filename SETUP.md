@@ -2,12 +2,14 @@
 
 This guide covers everything about running your own Nerla: what you need, installing, the first sign-in, keeping the install up to date and backed up, every important setting, and what to do when something goes wrong. For what Nerla is, see the [README](README.md). For working on the code, see [CONTRIBUTING.md](CONTRIBUTING.md).
 
+> **In short:** on a Linux server with a domain pointing at it, install Docker, clone Nerla and run `sudo ./setup.sh`. Then open your domain and create the admin account with the setup code that setup prints. [Install](#install) has the steps.
+
 - [What you need](#what-you-need)
 - [Install](#install)
-- [First sign-in](#first-sign-in)
-- [Managing your install](#managing-your-install)
-- [Configuration](#configuration)
-- [Troubleshooting](#troubleshooting)
+- [First sign-in](#first-sign-in): [inviting people](#inviting-people), [turning on the AI](#turning-on-the-ai)
+- [Managing your install](#managing-your-install): [the nerla command](#the-nerla-command), [updating](#updating), [backups](#backups), [restoring](#restoring), [setup check](#setup-check)
+- [Configuration](#configuration): [settings in .env](#settings-in-env), [HTTPS](#https-and-certificates), [your own proxy](#running-behind-your-own-proxy), [email](#email-optional), [file storage](#file-storage), [secrets in files](#secrets-in-files), [rate limits](#rate-limits), [what leaves the server](#nerla-sends-nothing-home), [hardening](#optional-hardening)
+- [Troubleshooting](#troubleshooting): [start messages](#start-messages), [asking for help](#asking-for-help)
 
 ## What you need
 
@@ -262,7 +264,8 @@ TRUST_PROXY=2
 
 Your proxy must send the site to `127.0.0.1:8080`, and port 7880 of the same domain, which calls use, to `127.0.0.1:8880`. It must keep the `Host` header, add to `X-Forwarded-For`, pass WebSockets through, allow uploads of 200 MB, and not hold back streamed replies. These examples do all of that. Replace `nerla.example.com` with your domain.
 
-Caddy:
+<details>
+<summary>Caddy</summary>
 
 ```caddyfile
 nerla.example.com {
@@ -274,7 +277,10 @@ nerla.example.com:7880 {
 }
 ```
 
-nginx:
+</details>
+
+<details>
+<summary>nginx</summary>
 
 ```nginx
 map $http_upgrade $connection_upgrade {
@@ -322,6 +328,11 @@ server {
 }
 ```
 
+</details>
+
+<details>
+<summary>Traefik</summary>
+
 Traefik, running on the host or with `network_mode: host` so it reaches `127.0.0.1`, with an entry point for 7880 in its static setup and this file in its file provider. `letsencrypt` is the name of your own certificate resolver:
 
 ```yaml
@@ -359,6 +370,8 @@ http:
         servers:
           - url: http://127.0.0.1:8880
 ```
+
+</details>
 
 ### Proxy setting
 
