@@ -1,43 +1,43 @@
-# Security Policy
+# Security policy
 
-## Reporting a Vulnerability
+## Reporting a vulnerability
 
-Report a vulnerability privately through GitHub. Open the Security tab of this repository and choose "Report a vulnerability".
+Report a vulnerability privately through GitHub: open the [Security tab](https://github.com/Emmyme/nerla/security/advisories/new) of this repository and choose **Report a vulnerability**.
 
-**Do not open a public issue for security vulnerabilities.**
+**Please don't open a public issue or discussion for a security problem.**
 
+## Supported versions
 
-## Supported Versions
-
-| Version        | Supported |
-| -------------- | --------- |
-| latest release | Yes       |
+| Version            | Supported |
+| ------------------ | --------- |
+| The latest release | Yes       |
+| Older releases     | No        |
 
 ## Verifying a release
 
-Release images are signed with cosign. To check an image's signature:
+Both release images, `nerla-server` and `nerla-web`, are signed with cosign. To check an image's signature, replace `<image>` with one of them and `<tag>` with the release, such as `v0.3.0`:
 
-```
-cosign verify ghcr.io/<owner>/nerla-server:<tag> \
+```bash
+cosign verify ghcr.io/emmyme/<image>:<tag> \
   --certificate-identity-regexp '^https://github\.com/Emmyme/nerla/\.github/workflows/release\.yml@refs/tags/v[0-9]+\.[0-9]+\.[0-9]+$' \
   --certificate-oidc-issuer https://token.actions.githubusercontent.com
 ```
 
 Each release's SBOM is attached to its image as an attestation. To read it:
 
+```bash
+docker buildx imagetools inspect ghcr.io/emmyme/<image>:<tag> --format '{{ json .SBOM }}'
 ```
-docker buildx imagetools inspect ghcr.io/<owner>/nerla-server:<tag> --format '{{ json .SBOM }}'
-```
 
-## Security Measures
+## Security measures
 
-Nerla includes the following security measures:
+- **Secret scanning** with TruffleHog on every push and pull request
+- **Static analysis** with Semgrep and CodeQL
+- **Dependency auditing** with `yarn npm audit` on every push and pull request, and Dependabot security updates
+- **Container scanning** with Grype on every push and pull request, and weekly
+- **Strong passwords** required on sign-up and password reset
+- **Signed sessions** in an HttpOnly cookie
+- **Input validation** with Zod schemas on every API endpoint
+- **No SQL injection**, since every query is parameterized through Drizzle ORM
 
-- **Automated secret scanning** via TruffleHog on every push and PR
-- **Static analysis** via Semgrep and CodeQL
-- **Dependency auditing** via `yarn npm audit` on every push and PR, and Dependabot security updates
-- **Container scanning** via Grype on every push and PR, and weekly
-- **Strong password enforcement** on signup and password reset
-- **JWT-based authentication** with secure token storage
-- **Input validation** via Zod schemas on all API endpoints
-- **SQL injection prevention** via parameterized queries (Drizzle ORM)
+How a running install is protected, from HTTPS to rate limits, is in [SETUP.md](SETUP.md#optional-hardening).
