@@ -1,13 +1,15 @@
-import { useEffect, useRef, useState } from "react"
+import { useEffect, useId, useRef, useState, type FormEvent } from "react"
 import { useLocation, useNavigate, useParams, useSearchParams } from "react-router"
 import catLogo from "@/assets/cat-logo.png"
+import { Field } from "@/components/auth/parts"
 import { Breadcrumbs } from "@/components/files/Breadcrumbs"
 import { FileGlyph } from "@/components/files/FileList"
 import { FolderMark } from "@/components/files/FolderGlyph"
-import { ChevronRight, Download } from "@/components/icons"
+import { ChevronRight, Download, Lock } from "@/components/icons"
 import { LoadingSpinner } from "@/components/ui/spinner"
 import { formatFileSize } from "@/components/files/fileKinds"
 import { Button } from "@/components/ui/button"
+import { FieldError } from "@/components/ui/field-error"
 import { ApiError } from "@/lib/api/request"
 import { publicLinksAPI, type PublicListing } from "@/lib/api/fileSharing"
 import { useDocumentTitle } from "@/lib/useDocumentTitle"
@@ -19,9 +21,75 @@ const MORE_FAILED = "Couldn't load the rest. Check your connection and try again
 // Only these answers mean the link itself is gone, anything else may pass
 const isGone = (err: unknown) => err instanceof ApiError && (err.status === 404 || err.status === 410)
 
+const isLocked = (err: unknown) => err instanceof ApiError && err.status === 401 && err.data.locked === true
+
+const WRONG_PASSWORD = "Wrong password"
+const TOO_MANY = "Too many tries. Try again in a few minutes."
+const COOKIE_BLOCKED = "Your browser blocked the cookie this link needs. Allow cookies for this site and try again."
+
 type Step = { id: string | null; name: string | null }
 
 const itemCount = (count: number) => (count === 1 ? "1 item" : `${count} items`)
+
+/** Asks for the password of a protected link and tells the page once it is unlocked */
+function UnlockForm({
+  token,
+  onUnlocked,
+  onGone,
+  blocked,
+}: {
+  token: string
+  onUnlocked: () => void
+  onGone: () => void
+  blocked: boolean
+}) {
+  const [password, setPassword] = useState("")
+  const [error, setError] = useState<string | null>(null)
+  const [busy, setBusy] = useState(false)
+  const id = useId()
+
+  const submit = async (event: FormEvent) => {
+    event.preventDefault()
+    setBusy(true)
+    setError(null)
+    try {
+      await publicLinksAPI.unlock(token, password)
+      onUnlocked()
+    } catch (err) {
+      if (isGone(err)) return onGone()
+      const status = err instanceof ApiError ? err.status : 0
+      setError(status === 401 ? WRONG_PASSWORD : status === 429 ? TOO_MANY : LOAD_FAILED)
+    } finally {
+      setBusy(false)
+    }
+  }
+
+  const message = error ?? (blocked ? COOKIE_BLOCKED : null)
+  return (
+    <form onSubmit={(event) => void submit(event)} className="flex flex-col items-center gap-4 px-5 py-10 text-center">
+      <Lock aria-hidden="true" className="size-[1.5rem] text-muted-foreground" />
+      <h1 className="text-title font-semibold text-foreground">This link is protected</h1>
+      <div className="flex w-full max-w-xs flex-col text-left">
+        <Field
+          id={id}
+          label="Password"
+          type="password"
+          autoComplete="off"
+          autoFocus
+          maxLength={128}
+          value={password}
+          onChange={(event) => setPassword(event.target.value)}
+          invalid={!!message}
+          errorId={message ? `${id}-error` : undefined}
+        />
+        {message && <FieldError id={`${id}-error`}>{message}</FieldError>}
+      </div>
+      <Button type="submit" disabled={busy || password === ""} aria-busy={busy || undefined}>
+        Open
+      </Button>
+    </form>
+  )
+}
 
 /** What an outside link shows: the file, or the folder and what is inside it, and nothing else of Nerla */
 export default function PublicLink() {
@@ -42,8 +110,9 @@ export default function PublicLink() {
           ]
         : [{ id: null, name: null }]
   const [listing, setListing] = useState<PublicListing | null>(null)
-  const [failed, setFailed] = useState<"gone" | "error" | null>(null)
+  const [failed, setFailed] = useState<"gone" | "error" | "locked" | null>(null)
   const [moreFailed, setMoreFailed] = useState(false)
+  const [unlocked, setUnlocked] = useState(false)
   const [attempt, setAttempt] = useState(0)
   const [loadingMore, setLoadingMore] = useState(false)
   const heading = useRef<HTMLHeadingElement>(null)
@@ -63,7 +132,7 @@ export default function PublicLink() {
         first.current = false
       },
       (err: unknown) => {
-        if (!abort.signal.aborted) setFailed(isGone(err) ? "gone" : "error")
+        if (!abort.signal.aborted) setFailed(isGone(err) ? "gone" : isLocked(err) ? "locked" : "error")
       },
     )
     return () => {
@@ -109,7 +178,20 @@ export default function PublicLink() {
   }
 
   let body
-  if (failed === "gone") {
+  if (failed === "locked") {
+    // Still locked after a good password means the browser dropped the cookie
+    body = (
+      <UnlockForm
+        token={token}
+        blocked={unlocked}
+        onGone={() => setFailed("gone")}
+        onUnlocked={() => {
+          setUnlocked(true)
+          setAttempt((n) => n + 1)
+        }}
+      />
+    )
+  } else if (failed === "gone") {
     body = (
       <p role="alert" className="px-5 py-12 text-center text-body text-muted-foreground">
         {GONE}

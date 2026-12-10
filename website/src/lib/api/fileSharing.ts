@@ -21,6 +21,7 @@ export interface FileShareLink {
   expiresAt: string | null
   downloadCount: number
   createdAt: string
+  hasPassword: boolean
 }
 
 export interface StorageMember {
@@ -57,7 +58,8 @@ export const fileSharingAPI = {
 
   links: async (kind: ShareKind, id: string): Promise<FileShareLink[]> =>
     (await get<{ links: FileShareLink[] }>(`${sharePath(kind, id)}/links`)).links,
-  createLink: (kind: ShareKind, id: string, expiry: LinkExpiry): Promise<FileShareLink> => post(`${sharePath(kind, id)}/links`, { expiry }),
+  createLink: (kind: ShareKind, id: string, expiry: LinkExpiry, password?: string): Promise<FileShareLink> =>
+    post(`${sharePath(kind, id)}/links`, { expiry, password }),
   turnOffLink: (linkId: string): Promise<void> => del(`/files/links/${linkId}`),
 
   usage: (): Promise<StorageUsage> => get("/files/admin/usage"),
@@ -75,7 +77,7 @@ export interface PublicListing {
   nextCursor: string | null
 }
 
-/** The outside link page. It sends no token or cookie, so no session logic runs */
+/** The outside link page. It sends no session token, only the cookie of an unlocked link, so no session logic runs */
 export const publicLinksAPI = {
   view: async (
     token: string,
@@ -84,11 +86,21 @@ export const publicLinksAPI = {
   ): Promise<PublicListing> => {
     const search = queryOf(query)
     const res = await fetch(`${getApiBaseUrl()}/public/links/${encodeURIComponent(token)}${search ? `?${search}` : ""}`, {
-      credentials: "omit",
+      credentials: "include",
       signal,
     })
-    if (!res.ok) throw new ApiError(res.status, {})
+    if (!res.ok) throw new ApiError(res.status, await res.json().catch(() => ({})))
     return (await res.json()) as PublicListing
+  },
+  /** Plain fetch, since a 401 here is a wrong password and must not sign anyone out */
+  unlock: async (token: string, password: string): Promise<void> => {
+    const res = await fetch(`${getApiBaseUrl()}/public/links/${encodeURIComponent(token)}/unlock`, {
+      method: "POST",
+      credentials: "include",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ password }),
+    })
+    if (!res.ok) throw new ApiError(res.status, await res.json().catch(() => ({})), res.headers.get("Retry-After"))
   },
   downloadUrl: (token: string, fileId: string): string =>
     `${getApiBaseUrl()}/public/links/${encodeURIComponent(token)}/files/${encodeURIComponent(fileId)}/download`,
