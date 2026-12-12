@@ -8,12 +8,13 @@ import { FilePreviewBody } from "@/components/files/FilePreviewBody"
 import { FilePreviewDialog, type PreviewFile } from "@/components/files/FilePreviewDialog"
 import { useFilePreview, type PreviewSource } from "@/components/files/useFilePreview"
 import { FolderMark } from "@/components/files/FolderGlyph"
-import { ChevronRight, Download, Lock } from "@/components/icons"
+import { ChevronRight, Download, Lock, Play } from "@/components/icons"
 import { LoadingSpinner } from "@/components/ui/spinner"
 import { formatFileSize, previewKind } from "@/components/files/fileKinds"
 import { Button } from "@/components/ui/button"
 import { FieldError } from "@/components/ui/field-error"
 import { ApiError } from "@/lib/api/request"
+import { cn, TAP } from "@/lib/utils"
 import { publicLinksAPI, type PublicListing } from "@/lib/api/fileSharing"
 import { useDocumentTitle } from "@/lib/useDocumentTitle"
 
@@ -94,11 +95,29 @@ function UnlockForm({
   )
 }
 
-function SharedPreview({ file, source }: { file: PreviewFile; source: PreviewSource }) {
+function LoadedPreview({ file, source }: { file: PreviewFile; source: PreviewSource }) {
   const preview = useFilePreview(file, source)
+  return <FilePreviewBody file={file} preview={preview} />
+}
+
+/** Images, text and PDFs load at once. Video and audio are large, so they wait for a click */
+function SharedPreview({ file, source }: { file: PreviewFile; source: PreviewSource }) {
+  const [started, setStarted] = useState(false)
+  const kind = previewKind(file.mimeType, file.size, file.name)
+  if (kind === "none") return null
+  const waits = (kind === "video" || kind === "audio") && !started
   return (
     <div className="border-t-[0.0625rem] border-border">
-      <FilePreviewBody file={file} preview={preview} />
+      {waits ? (
+        <div className="flex justify-center p-4">
+          <Button type="button" variant="outline" onClick={() => setStarted(true)}>
+            <Play aria-hidden="true" weight="fill" className="size-[1rem]" />
+            Play
+          </Button>
+        </div>
+      ) : (
+        <LoadedPreview file={file} source={source} />
+      )}
     </div>
   )
 }
@@ -200,6 +219,8 @@ export default function PublicLink() {
       setFailed("locked")
     },
   }
+  // A single file missing means the link is gone; in a folder only that file is
+  const singleSource: PreviewSource = { ...source, onGone: () => setFailed("gone") }
 
   let body
   if (failed === "locked") {
@@ -257,7 +278,7 @@ export default function PublicLink() {
             </a>
           </Button>
         </div>
-        {previewKind(file.mimeType, file.size, file.name) !== "none" && <SharedPreview file={file} source={source} />}
+        <SharedPreview file={file} source={singleSource} />
       </>
     ) : (
       <p role="alert" className="px-5 py-12 text-center text-body text-muted-foreground">
@@ -301,7 +322,10 @@ export default function PublicLink() {
                   <button
                     type="button"
                     onClick={() => setPreviewing(file)}
-                    className="min-w-0 truncate rounded-sm text-left text-ui font-medium text-foreground hover:underline focus-visible:ring-[0.125rem] focus-visible:ring-ring focus-visible:outline-none"
+                    className={cn(
+                      "min-w-0 truncate rounded-sm text-left text-ui font-medium text-foreground hover:underline focus-visible:ring-[0.125rem] focus-visible:ring-ring focus-visible:outline-none",
+                      TAP,
+                    )}
                   >
                     {file.name}
                   </button>

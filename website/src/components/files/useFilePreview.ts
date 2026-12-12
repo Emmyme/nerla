@@ -6,15 +6,15 @@ import { ApiError } from "@/lib/api/request"
 import { previewKind, type PreviewKind } from "./fileKinds"
 import type { PreviewFile } from "./FilePreviewDialog"
 
-/** A public share link the file is read from, with what to do when its password unlock is missing */
-export type PreviewSource = { token: string; onLocked: () => void }
+/** A public share link the file is read from, with what to do when its password unlock is missing or the link is gone */
+export type PreviewSource = { token: string; onLocked: () => void; onGone?: () => void }
 
 type Loaded = { id: string; url: string | null; text: string | null; failed: boolean; missing: boolean }
 
 const idle = (id: string | null): Loaded => ({ id: id ?? "", url: null, text: null, failed: false, missing: false })
 
 async function fetchShared(token: string, id: string, signal: AbortSignal) {
-  const res = await fetch(publicLinksAPI.downloadUrl(token, id), { credentials: "include", signal })
+  const res = await fetch(`${publicLinksAPI.downloadUrl(token, id)}?preview=1`, { credentials: "include", signal })
   if (!res.ok) throw new ApiError(res.status, {})
   return res.blob()
 }
@@ -23,6 +23,8 @@ function useLoadedFile(id: string | null, kind: PreviewKind, source?: PreviewSou
   const [state, setState] = useState<Loaded>(idle(id))
   const onLocked = useRef(source?.onLocked)
   onLocked.current = source?.onLocked
+  const onGone = useRef(source?.onGone)
+  onGone.current = source?.onGone
   const token = source?.token
   useEffect(() => {
     if (!id || kind === "none") return
@@ -55,6 +57,8 @@ function useLoadedFile(id: string | null, kind: PreviewKind, source?: PreviewSou
         .catch((err: unknown) => {
           if (err instanceof ApiError && err.status === 401) {
             if (active) onLocked.current?.()
+          } else if (err instanceof ApiError && err.status === 404 && onGone.current) {
+            if (active) onGone.current()
           } else fail(err)
         })
       release = () => controller.abort()

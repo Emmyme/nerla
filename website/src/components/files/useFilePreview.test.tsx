@@ -16,6 +16,7 @@ const answer = (status: number) => vi.fn().mockResolvedValue({ ok: status < 400,
 
 describe("useFilePreview with a shared link", () => {
   const onLocked = vi.fn()
+  const onGone = vi.fn()
   const revoke = vi.fn()
 
   beforeEach(() => {
@@ -31,37 +32,37 @@ describe("useFilePreview with a shared link", () => {
   it("a shared image loads from the public link", async () => {
     const fetchMock = answer(200)
     vi.stubGlobal("fetch", fetchMock)
-    render(<Harness source={{ token: "abc", onLocked }} />)
+    render(<Harness source={{ token: "abc", onLocked, onGone }} />)
     const img = await screen.findByRole("img", { name: "photo.png" })
     expect(img.getAttribute("src")).toBe("blob:shared")
     expect(fetchMock).toHaveBeenCalledWith(
-      expect.stringContaining("/public/links/abc/files/file-1/download"),
+      expect.stringContaining("/public/links/abc/files/file-1/download?preview=1"),
       expect.objectContaining({ credentials: "include" }),
     )
   })
 
   it("a 401 calls onLocked", async () => {
     vi.stubGlobal("fetch", answer(401))
-    render(<Harness source={{ token: "abc", onLocked }} />)
+    render(<Harness source={{ token: "abc", onLocked, onGone }} />)
     await waitFor(() => expect(onLocked).toHaveBeenCalledTimes(1))
   })
 
-  it("a 404 shows the file is gone", async () => {
+  it("a 404 calls onGone", async () => {
     vi.stubGlobal("fetch", answer(404))
-    render(<Harness source={{ token: "abc", onLocked }} />)
-    expect(await screen.findByText("This file was removed.")).toBeTruthy()
+    render(<Harness source={{ token: "abc", onLocked, onGone }} />)
+    await waitFor(() => expect(onGone).toHaveBeenCalledTimes(1))
   })
 
   it("a 500 shows the preview could not load, with a Download button", async () => {
     vi.stubGlobal("fetch", answer(500))
-    render(<Harness source={{ token: "abc", onLocked }} />)
+    render(<Harness source={{ token: "abc", onLocked, onGone }} />)
     expect(await screen.findByText("Couldn't load the preview.")).toBeTruthy()
     expect(screen.getByRole("button", { name: "Download" })).toBeTruthy()
   })
 
   it("the blob URL is revoked when the preview closes", async () => {
     vi.stubGlobal("fetch", answer(200))
-    const { unmount } = render(<Harness source={{ token: "abc", onLocked }} />)
+    const { unmount } = render(<Harness source={{ token: "abc", onLocked, onGone }} />)
     await screen.findByRole("img")
     unmount()
     expect(revoke).toHaveBeenCalledWith("blob:shared")

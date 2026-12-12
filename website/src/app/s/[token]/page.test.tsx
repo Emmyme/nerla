@@ -1,6 +1,6 @@
 // @vitest-environment jsdom
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest"
-import { cleanup, fireEvent, render, screen } from "@testing-library/react"
+import { cleanup, fireEvent, render, screen, waitFor } from "@testing-library/react"
 import { MemoryRouter, Route, Routes } from "react-router"
 import PublicLink from "./page"
 import { publicLinksAPI, type PublicListing } from "@/lib/api/fileSharing"
@@ -52,11 +52,25 @@ describe("the share page", () => {
   it.each([
     ["notes.zip", "application/zip"],
     ["logo.svg", "image/svg+xml"],
+    ["logo.svg", "application/octet-stream"],
   ])("a single file that can't preview shows only the download: %s", async (name, mimeType) => {
     show(listing("file", [entry(name, mimeType)]))
     expect(await screen.findByRole("link", { name: "Download" })).toBeTruthy()
     expect(screen.queryByRole("img", { name })).toBeNull()
     expect(screen.queryByText("Loading preview")).toBeNull()
+    expect(fetch).not.toHaveBeenCalled()
+  })
+
+  it("a shared video loads only after Play is pressed", async () => {
+    show(listing("file", [entry("clip.mp4", "video/mp4")]))
+    fireEvent.click(await screen.findByRole("button", { name: "Play" }))
+    await waitFor(() => expect(fetch).toHaveBeenCalledTimes(1))
+    expect(screen.queryByRole("button", { name: "Play" })).toBeNull()
+  })
+
+  it("a shared video does not fetch before Play", async () => {
+    show(listing("file", [entry("clip.mp4", "video/mp4")]))
+    expect(await screen.findByRole("button", { name: "Play" })).toBeTruthy()
     expect(fetch).not.toHaveBeenCalled()
   })
 
@@ -67,6 +81,20 @@ describe("the share page", () => {
     expect(screen.getByRole("link", { name: "Download photo.png", hidden: true }).getAttribute("href")).toBe(
       publicLinksAPI.downloadUrl("abc", "id-photo.png"),
     )
+  })
+
+  it("a link turned off while its file shows says the link is gone", async () => {
+    vi.stubGlobal("fetch", vi.fn().mockResolvedValue({ ok: false, status: 404 }))
+    show(listing("file", [entry("photo.png", "image/png")]))
+    expect(await screen.findByText("This link has expired or was turned off.")).toBeTruthy()
+  })
+
+  it("a file removed from a shared folder says so in the preview, and the folder stays", async () => {
+    vi.stubGlobal("fetch", vi.fn().mockResolvedValue({ ok: false, status: 404 }))
+    show(listing("folder", [entry("photo.png", "image/png")]))
+    fireEvent.click(await screen.findByRole("button", { name: "photo.png" }))
+    expect(await screen.findByText("This file was removed.")).toBeTruthy()
+    expect(screen.queryByText("This link has expired or was turned off.")).toBeNull()
   })
 
   it("an expired unlock goes back to the password form", async () => {
