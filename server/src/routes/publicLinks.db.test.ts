@@ -8,7 +8,10 @@ import { makeWorkspace } from "../test/factories"
 
 vi.mock("../services/storage", async (original) => ({
   ...(await original<typeof import("../services/storage")>()),
-  sendDownload: async (reply: FastifyReply) => reply.send("meow"),
+  sendDownload: async (reply: FastifyReply, _file: unknown, _log: unknown, onStart?: () => Promise<unknown>) => {
+    await onStart?.()
+    return reply.send("meow")
+  },
 }))
 
 let app: FastifyInstance
@@ -149,5 +152,47 @@ describe("link passwords", () => {
       expect((await unlock(token, "wrong-password", "10.0.3.51")).statusCode).toBe(401)
       expect((await unlock(token, "test-password", "10.0.3.52")).statusCode).toBe(429)
     })
+  })
+})
+
+describe("previews of a shared file", () => {
+  const read = (token: string, fileId: string, query = "", remoteAddress?: string, cookie?: string) =>
+    app.inject({
+      method: "GET",
+      url: `/api/public/links/${token}/files/${fileId}/download${query}`,
+      remoteAddress,
+      headers: cookie ? { cookie } : {},
+    })
+  const downloads = async (id: string) => (await db.select().from(fileShareLinks).where(eq(fileShareLinks.id, id)))[0].downloadCount
+  const fileIn = async (folderId: string) => (await db.select().from(fileAttachments).where(eq(fileAttachments.folderId, folderId)))[0].id
+
+  it("a preview leaves the download count alone and a plain download adds one", async () => {
+    const { res, token, folder } = await linkedFolder()
+    const linkId = res.json<{ id: string }>().id
+    const fileId = await fileIn(folder.id)
+    expect((await read(token, fileId, "?preview=1")).statusCode).toBe(200)
+    expect(await downloads(linkId)).toBe(0)
+    expect((await read(token, fileId)).statusCode).toBe(200)
+    expect(await downloads(linkId)).toBe(1)
+  })
+
+  it("a preview of a locked link refuses", async () => {
+    const { token, folder } = await linkedFolder({ password: "test-password" })
+    expect((await read(token, await fileIn(folder.id), "?preview=1")).statusCode).toBe(401)
+  })
+
+  it("an unknown preview value is refused", async () => {
+    const { token, folder } = await linkedFolder()
+    expect((await read(token, await fileIn(folder.id), "?preview=0")).statusCode).toBe(404)
+  })
+
+  it("previews are limited apart from downloads, at 120 a minute", async () => {
+    const { token, folder } = await linkedFolder()
+    const fileId = await fileIn(folder.id)
+    const codes = new Set<number>()
+    for (let i = 0; i < 120; i++) codes.add((await read(token, fileId, "?preview=1", "10.0.4.1")).statusCode)
+    expect([...codes]).toEqual([200])
+    expect((await read(token, fileId, "?preview=1", "10.0.4.1")).statusCode).toBe(429)
+    expect((await read(token, fileId, "", "10.0.4.1")).statusCode).toBe(200)
   })
 })

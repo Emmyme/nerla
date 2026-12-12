@@ -7,9 +7,22 @@ import { sendDownload } from "../services/storage"
 import { linkState } from "../utils/fileLinks"
 import { isLinkUnlocked, LINK_UNLOCK_COOKIE, setLinkUnlockCookie, signLinkUnlock } from "../utils/linkUnlock"
 import { createTryCounter } from "../utils/tryCounter"
-import { publicDownloadParamsSchema, publicLinkParamsSchema, publicLinkQuerySchema, publicUnlockBodySchema } from "../validation/schemas"
+import {
+  publicDownloadParamsSchema,
+  publicDownloadQuerySchema,
+  publicLinkParamsSchema,
+  publicLinkQuerySchema,
+  publicUnlockBodySchema,
+} from "../validation/schemas"
 
 const publicRateLimit = { max: 30, timeWindow: "1 minute" as const }
+const isPreview = (r: FastifyRequest) => (r.query as { preview?: unknown }).preview === "1"
+// Previews read a file once per open, so they get their own count, per address and link
+const downloadRateLimit = {
+  timeWindow: "1 minute" as const,
+  max: (r: FastifyRequest) => (isPreview(r) ? 120 : publicRateLimit.max),
+  keyGenerator: (r: FastifyRequest) => (isPreview(r) ? `${r.ip}|${(r.params as { token?: string }).token}|preview` : r.ip),
+}
 const GONE = { error: "Link not found" }
 const LOCKED = { error: "Password required", locked: true }
 // Guesses at one link from many addresses count together
@@ -275,10 +288,11 @@ async function publicLinkRoutes(fastify: FastifyInstance) {
 
   fastify.get(
     "/:token/files/:fileId/download",
-    { config: { rateLimit: publicRateLimit } },
+    { config: { rateLimit: downloadRateLimit } },
     async (request: FastifyRequest, reply: FastifyReply) => {
       const params = parsed(publicDownloadParamsSchema, request.params)
-      if (!params) return reply.code(404).send(GONE)
+      const query = parsed(publicDownloadQuerySchema, request.query)
+      if (!params || !query) return reply.code(404).send(GONE)
       const now = new Date()
       const resolved = await resolveLink(params.token, now)
       if (!resolved) return reply.code(404).send(GONE)
@@ -300,12 +314,12 @@ async function publicLinkRoutes(fastify: FastifyInstance) {
       if (!file) return reply.code(404).send(GONE)
 
       const { link, organizationId } = resolved
-      return sendDownload(reply, file, request.log, () =>
+      const count = () =>
         db
           .update(fileShareLinks)
           .set({ downloadCount: sql`${fileShareLinks.downloadCount} + 1` })
-          .where(and(eq(fileShareLinks.id, link.id), eq(fileShareLinks.organizationId, organizationId))),
-      )
+          .where(and(eq(fileShareLinks.id, link.id), eq(fileShareLinks.organizationId, organizationId)))
+      return sendDownload(reply, file, request.log, query.preview ? undefined : count)
     },
   )
 }

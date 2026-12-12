@@ -32,6 +32,7 @@ test("an admin uploads a text file to a project and shares it by link, which ope
     const page = await signedOut.newPage()
     await page.goto(url)
     await expect(page.getByRole("heading", { name, level: 1 })).toBeVisible()
+    await expect(page.locator("pre")).toContainText("Venue notes")
     const button = page.getByRole("link", { name: "Download" })
 
     const href = await button.getAttribute("href")

@@ -779,6 +779,9 @@ export const publicUnlockBodySchema = z.object({ password: z.string().min(1).max
 
 export const publicDownloadParamsSchema = z.object({ token: linkToken, fileId: zUuidLower })
 
+/** `preview=1` reads a file to show it, which a link's download count leaves out */
+export const publicDownloadQuerySchema = z.object({ preview: z.literal("1").optional() })
+
 export const notificationListQuerySchema = z.object({ cursor: z.string().max(200).optional() })
 
 export const notificationReadBodySchema = z

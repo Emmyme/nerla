@@ -4,13 +4,17 @@ import catLogo from "@/assets/cat-logo.png"
 import { Field } from "@/components/auth/parts"
 import { Breadcrumbs } from "@/components/files/Breadcrumbs"
 import { FileGlyph } from "@/components/files/FileList"
+import { FilePreviewBody } from "@/components/files/FilePreviewBody"
+import { FilePreviewDialog, type PreviewFile } from "@/components/files/FilePreviewDialog"
+import { useFilePreview, type PreviewSource } from "@/components/files/useFilePreview"
 import { FolderMark } from "@/components/files/FolderGlyph"
-import { ChevronRight, Download, Lock } from "@/components/icons"
+import { ChevronRight, Download, Lock, Play } from "@/components/icons"
 import { LoadingSpinner } from "@/components/ui/spinner"
-import { formatFileSize } from "@/components/files/fileKinds"
+import { formatFileSize, previewKind } from "@/components/files/fileKinds"
 import { Button } from "@/components/ui/button"
 import { FieldError } from "@/components/ui/field-error"
 import { ApiError } from "@/lib/api/request"
+import { cn, TAP } from "@/lib/utils"
 import { publicLinksAPI, type PublicListing } from "@/lib/api/fileSharing"
 import { useDocumentTitle } from "@/lib/useDocumentTitle"
 
@@ -91,6 +95,33 @@ function UnlockForm({
   )
 }
 
+function LoadedPreview({ file, source }: { file: PreviewFile; source: PreviewSource }) {
+  const preview = useFilePreview(file, source)
+  return <FilePreviewBody file={file} preview={preview} />
+}
+
+/** Images, text and PDFs load at once. Video and audio are large, so they wait for a click */
+function SharedPreview({ file, source }: { file: PreviewFile; source: PreviewSource }) {
+  const [started, setStarted] = useState(false)
+  const kind = previewKind(file.mimeType, file.size, file.name)
+  if (kind === "none") return null
+  const waits = (kind === "video" || kind === "audio") && !started
+  return (
+    <div className="border-t-[0.0625rem] border-border">
+      {waits ? (
+        <div className="flex justify-center p-4">
+          <Button type="button" variant="outline" onClick={() => setStarted(true)}>
+            <Play aria-hidden="true" weight="fill" className="size-[1rem]" />
+            Play
+          </Button>
+        </div>
+      ) : (
+        <LoadedPreview file={file} source={source} />
+      )}
+    </div>
+  )
+}
+
 /** What an outside link shows: the file, or the folder and what is inside it, and nothing else of Nerla */
 export default function PublicLink() {
   const { token = "" } = useParams()
@@ -115,6 +146,7 @@ export default function PublicLink() {
   const [unlocked, setUnlocked] = useState(false)
   const [attempt, setAttempt] = useState(0)
   const [loadingMore, setLoadingMore] = useState(false)
+  const [previewing, setPreviewing] = useState<PreviewFile | null>(null)
   const heading = useRef<HTMLHeadingElement>(null)
   const first = useRef(true)
   const more = useRef<AbortController | null>(null)
@@ -125,6 +157,7 @@ export default function PublicLink() {
     setFailed(null)
     setMoreFailed(false)
     setLoadingMore(false)
+    setPreviewing(null)
     publicLinksAPI.view(token, { folderId }, abort.signal).then(
       (next) => {
         setListing(next)
@@ -178,6 +211,17 @@ export default function PublicLink() {
     if (at >= 0) go(named().slice(0, at + 1))
   }
 
+  // A preview that finds the unlock gone sends the page back to the password form
+  const source: PreviewSource = {
+    token,
+    onLocked: () => {
+      setPreviewing(null)
+      setFailed("locked")
+    },
+  }
+  // A single file missing means the link is gone; in a folder only that file is
+  const singleSource: PreviewSource = { ...source, onGone: () => setFailed("gone") }
+
   let body
   if (failed === "locked") {
     // Still locked after a good password means the browser dropped the cookie
@@ -218,21 +262,24 @@ export default function PublicLink() {
   } else if (listing.kind === "file") {
     const file = listing.files[0]
     body = file ? (
-      <div className="flex flex-col items-center gap-4 px-5 py-10 text-center">
-        <FileGlyph file={file} className="size-[3rem] rounded-lg [&>svg]:size-[1.5rem]" />
-        <div className="flex flex-col gap-1">
-          <h1 ref={heading} tabIndex={-1} className="text-title font-semibold wrap-anywhere text-foreground outline-none">
-            {file.name}
-          </h1>
-          <p className="text-ui text-muted-foreground tabular-nums">{formatFileSize(file.size)}</p>
+      <>
+        <div className="flex flex-col items-center gap-4 px-5 py-10 text-center">
+          <FileGlyph file={file} className="size-[3rem] rounded-lg [&>svg]:size-[1.5rem]" />
+          <div className="flex flex-col gap-1">
+            <h1 ref={heading} tabIndex={-1} className="text-title font-semibold wrap-anywhere text-foreground outline-none">
+              {file.name}
+            </h1>
+            <p className="text-ui text-muted-foreground tabular-nums">{formatFileSize(file.size)}</p>
+          </div>
+          <Button asChild>
+            <a href={publicLinksAPI.downloadUrl(token, file.id)} download={file.name}>
+              <Download aria-hidden="true" weight="bold" className="size-[1rem]" />
+              Download
+            </a>
+          </Button>
         </div>
-        <Button asChild>
-          <a href={publicLinksAPI.downloadUrl(token, file.id)} download={file.name}>
-            <Download aria-hidden="true" weight="bold" className="size-[1rem]" />
-            Download
-          </a>
-        </Button>
-      </div>
+        <SharedPreview file={file} source={singleSource} />
+      </>
     ) : (
       <p role="alert" className="px-5 py-12 text-center text-body text-muted-foreground">
         {GONE}
@@ -272,7 +319,16 @@ export default function PublicLink() {
               <li key={file.id} className="flex min-h-[2.75rem] items-center gap-3 rounded-md pr-1 pl-2.5">
                 <FileGlyph file={file} />
                 <span className="flex min-w-0 flex-1 flex-col">
-                  <span className="truncate text-ui font-medium text-foreground">{file.name}</span>
+                  <button
+                    type="button"
+                    onClick={() => setPreviewing(file)}
+                    className={cn(
+                      "min-w-0 truncate rounded-sm text-left text-ui font-medium text-foreground hover:underline focus-visible:ring-[0.125rem] focus-visible:ring-ring focus-visible:outline-none",
+                      TAP,
+                    )}
+                  >
+                    {file.name}
+                  </button>
                   <span className="text-caption text-muted-foreground tabular-nums">{formatFileSize(file.size)}</span>
                 </span>
                 <Button asChild variant="ghost" size="sm" className="max-sm:px-3">
@@ -312,6 +368,7 @@ export default function PublicLink() {
     <main className="flex min-h-window flex-col items-center justify-center gap-6 bg-app-bg px-4 py-10">
       <img src={catLogo} alt="Nerla" className="h-10 w-auto" />
       <div className="w-full max-w-2xl overflow-hidden rounded-xl border border-border bg-card">{body}</div>
+      <FilePreviewDialog file={previewing} onClose={() => setPreviewing(null)} source={source} />
     </main>
   )
 }
