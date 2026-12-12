@@ -41,7 +41,17 @@
     </td>
     <td>
       <img src=".github/assets/paper.png" alt="A paper being edited"><br>
-      <strong>Papers and boards.</strong> Documents and whiteboards, edited live together, kept in the same folders as your files.
+      <strong>Papers.</strong> Documents written live together, with headings, checklists, tables and comments.
+    </td>
+  </tr>
+  <tr>
+    <td>
+      <img src=".github/assets/board.png" alt="A whiteboard mapping a booking journey"><br>
+      <strong>Boards.</strong> Whiteboards to sketch, plan and map ideas together, kept in the same folders as your files.
+    </td>
+    <td>
+      <img src=".github/assets/files.png" alt="A project's files with a paper, a board and uploads"><br>
+      <strong>Files.</strong> Folders, uploads and previews, shared with teammates or through an outside link that can have a password. Anything deleted waits in Trash for 30 days.
     </td>
   </tr>
   <tr>
@@ -55,15 +65,25 @@
       <strong>On a phone.</strong> Works in a phone's browser with a layout made for small screens.
     </td>
   </tr>
+  <tr>
+    <td>
+      <img src=".github/assets/command-menu.png" alt="The command menu finding a sprint"><br>
+      <strong>Search and jump.</strong> Press <code>Ctrl K</code> anywhere to find a task, a project, a file or a teammate.
+    </td>
+    <td>
+      <img src=".github/assets/home-chat-widget.png" alt="A chat open in a small window over the home page"><br>
+      <strong>Chat from anywhere.</strong> Open a conversation in a small window and keep working on the page behind it.
+    </td>
+  </tr>
 </table>
 
-**Files** have folders, uploads and previews, and can be shared with teammates or through an outside link that can have a password. Anything deleted waits in Trash for 30 days.
+![Sharing a file through a link with a password, then opening it signed out to see its preview](.github/assets/share-demo.webp)
 
 ## The AI teammate
 
 The AI teammate has its own chat, where you can ask what is on your plate, plan a meeting or tidy up a project. Mention it in a group chat, a task's comments or a paper's comments, and it answers there. Outside agents, such as Claude Desktop or a script in your editor, connect over MCP with a personal access token.
 
-![The AI teammate asking for Allow before it books a meeting](.github/assets/ai.png)
+![The AI teammate asking for Allow before it books a meeting, and the meeting in the calendar once allowed](.github/assets/ai-demo.webp)
 
 - **It acts as you.** The AI and your agents can only do what you could do by clicking through the app, and never see more than you can.
 - **It asks before changing what others can see.** Once it has read something someone else wrote, any change other people would see waits for your Allow, so text planted in a message can't act through it.

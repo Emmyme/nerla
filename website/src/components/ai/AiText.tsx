@@ -20,7 +20,7 @@ function Runs({ runs }: { runs: AiRun[] }) {
               key={index}
               to={run.href}
               className={cn(
-                "rounded-sm font-medium text-app-sky-ink underline decoration-app-sky-ink/40 underline-offset-[0.2em] hover:decoration-app-sky-ink focus-visible:ring-[0.125rem] focus-visible:ring-ring focus-visible:outline-none",
+                "rounded-sm font-medium text-app-accent-text underline decoration-app-accent-text/40 underline-offset-[0.2em] hover:decoration-app-accent-text focus-visible:ring-[0.125rem] focus-visible:ring-ring focus-visible:outline-none",
                 run.bold && "font-semibold",
                 run.italic && "italic",
               )}

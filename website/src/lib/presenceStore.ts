@@ -8,6 +8,8 @@ const BATCH_MS = 50
 // The user's own badge waits a little, so it rides along with the list the screen is still loading
 const LAZY_MS = 1500
 const MAX_WAIT_MS = 60 * 60_000
+// A browser clock ahead of the server's sees every change as past, and would ask again without pause
+const MIN_WAIT_MS = 10_000
 // A test run can shorten this with VITE_PRESENCE_IDLE_MS in development only
 const IDLE_MS = (import.meta.env.DEV && Number(import.meta.env.VITE_PRESENCE_IDLE_MS)) || 10 * 60_000
 const INPUT_THROTTLE_MS = 5000
@@ -74,7 +76,7 @@ function scheduleRefresh() {
       const due = Date.now() + 1000
       request([...watchers.keys()].filter((id) => Date.parse(entries.get(id)?.changesAt ?? "") <= due))
     },
-    Math.min(Math.max(next - Date.now() + 500, 0), MAX_WAIT_MS),
+    Math.min(Math.max(next - Date.now() + 500, MIN_WAIT_MS), MAX_WAIT_MS),
   )
 }
 
