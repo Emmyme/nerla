@@ -3,7 +3,7 @@
 # Stage 1: Dependencies
 # Node 25+ no longer bundles Corepack, so each Node stage installs a pinned one for Yarn
 # The website build is the same on every platform, so the Node stages run natively and never under arm64 emulation
-FROM --platform=$BUILDPLATFORM node:26.14.0-alpine@sha256:454d0b047f8c94058fee4e5c4c05c6ff84eb61989321c334cbb6f343f295a9eb AS deps
+FROM --platform=$BUILDPLATFORM node:26.15.1-alpine@sha256:5f34ae846dc28d3666d2929d94301a3cf79ca946c36f467525ee869dfb171e33 AS deps
 RUN npm i -g corepack@0.36.0 && corepack enable
 WORKDIR /app
 
@@ -15,7 +15,7 @@ RUN corepack prepare --activate
 RUN yarn install
 
 # Stage 2: Builder
-FROM --platform=$BUILDPLATFORM node:26.14.0-alpine@sha256:454d0b047f8c94058fee4e5c4c05c6ff84eb61989321c334cbb6f343f295a9eb AS builder
+FROM --platform=$BUILDPLATFORM node:26.15.1-alpine@sha256:5f34ae846dc28d3666d2929d94301a3cf79ca946c36f467525ee869dfb171e33 AS builder
 RUN npm i -g corepack@0.36.0 && corepack enable
 WORKDIR /app
 
