@@ -11,6 +11,7 @@ import { isTokenBlacklisted } from "./tokenBlacklist"
 import { TOKEN_PREFIX } from "../utils/tokenScopes"
 
 const TOKEN_TTL = "7d"
+const RENEW_AFTER_SECONDS = 24 * 60 * 60
 
 interface SessionUser {
   id: string
@@ -35,6 +36,12 @@ export function signAuthToken(fastify: FastifyInstance, user: SignableUser): str
   }
   // A token of its own each time, so two sign-ins in the same second never share one and a sign-out ends only its own
   return fastify.jwt.sign(payload, { expiresIn: TOKEN_TTL, jti: randomUUID() })
+}
+
+/** A fresh token once a session token is a day old, so a session ends only after a week without use */
+export function renewedToken(fastify: FastifyInstance, session: SessionUser & { iat?: number }): string | null {
+  if (!session.iat || Date.now() / 1000 - session.iat < RENEW_AFTER_SECONDS) return null
+  return signAuthToken(fastify, { id: session.id, email: session.email, role: session.role, tokenVersion: session.tv })
 }
 
 export async function revokeUserSessions(userId: string): Promise<number> {

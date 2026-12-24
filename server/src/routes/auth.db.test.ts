@@ -98,6 +98,51 @@ describe("signing out", () => {
   })
 })
 
+describe("keeping a session going", () => {
+  const TWO_DAYS = (2 * DAY_MS) / 1000
+  const meWith = (headers: Record<string, string>) => app.inject({ method: "GET", url: "/api/auth/me", headers })
+  const newCookie = (res: Awaited<ReturnType<typeof meWith>>) =>
+    [res.headers["set-cookie"] ?? []]
+      .flat()
+      .find((c) => c.startsWith("nerla_jwt="))
+      ?.split(";")[0]
+      .slice("nerla_jwt=".length)
+
+  it("gives the desktop app a new token in a header once its token is a day old", async () => {
+    const old = await session(await makeUser(orgId), TWO_DAYS)
+    const res = await meWith({ authorization: `Bearer ${old}` })
+    const renewed = res.headers["x-nerla-token"] as string
+    expect([res.statusCode, renewed && renewed !== old, newCookie(res)]).toEqual([200, true, undefined])
+    expect(await me(renewed)).toBe(200)
+  })
+
+  it("gives the website a new cookie once its cookie is a day old", async () => {
+    const old = await session(await makeUser(orgId), TWO_DAYS)
+    const renewed = newCookie(await meWith({ cookie: `nerla_jwt=${old}` }))
+    expect(renewed && renewed !== old).toBe(true)
+    expect(await me(renewed!)).toBe(200)
+  })
+
+  it("leaves a token under a day old as it is", async () => {
+    const res = await meWith({ authorization: `Bearer ${await session(await makeUser(orgId), 60)}` })
+    expect(res.headers["x-nerla-token"]).toBeUndefined()
+  })
+
+  it("still signs a day-old cookie out, with no new cookie left behind", async () => {
+    const old = await session(await makeUser(orgId), TWO_DAYS)
+    const out = await app.inject({
+      method: "POST",
+      url: "/api/auth/logout",
+      headers: {
+        cookie: `nerla_jwt=${old}`,
+        origin: "https://nerla.example",
+        host: "nerla.example",
+      },
+    })
+    expect([out.statusCode, newCookie(out)]).toEqual([200, ""])
+  })
+})
+
 describe("a cookie write from another site", () => {
   const logout = async (headers: Record<string, string>) =>
     (await app.inject({ method: "POST", url: "/api/auth/logout", headers })).statusCode
