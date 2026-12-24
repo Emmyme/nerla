@@ -62,7 +62,7 @@ Use these, never `text-xs`, `text-sm` and friends. Controls use weight 500, head
 - A soft fill takes its own ink: `bg-app-sky-soft` with `text-app-sky-ink`.
 - `text-accent` is the pink fill, not text. Links use `text-app-accent-text`.
 - A button shows an icon or a shortcut, never both.
-- Icons come from `website/src/components/icons.ts`, which re-exports Phosphor icons under neutral names.
+- Icons come from `website/src/components/icons.ts`, which re-exports Phosphor icons under neutral names. A component added with the shadcn CLI imports `lucide-react` whatever `components.json` says, because its `new-york` style always does, so change those imports to this file.
 - Class names stay whole in source, since the guards read text. `` `bg-${tone}-soft` `` slips past them.
 
 ## Components
