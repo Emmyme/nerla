@@ -1,5 +1,6 @@
 import fastify, { type FastifyRequest } from "fastify"
 import { errorHandler } from "./middleware/errorHandler"
+import { RENEWED_TOKEN_HEADER } from "./middleware/auth"
 import { handleWebSocket } from "./services/websocket"
 import { registerCollab } from "./routes/collab"
 import { uploadCeiling } from "./utils/storageCaps"
@@ -44,8 +45,8 @@ export async function buildApp() {
     // @fastify/cors otherwise defaults to GET,HEAD,POST only.
     methods: ["GET", "HEAD", "POST", "PUT", "PATCH", "DELETE", "OPTIONS"],
     allowedHeaders: ["Content-Type", "Authorization", "X-Nerla-Client", "X-Guest-Secret", "X-Doc-Token", "X-Nerla-Known"],
-    // Lets the desktop app and a split-origin site read how long a 429 asks them to wait
-    exposedHeaders: ["Retry-After"],
+    // Lets the desktop app and a split-origin site read how long a 429 asks them to wait, and the desktop app its renewed token
+    exposedHeaders: ["Retry-After", RENEWED_TOKEN_HEADER],
   })
   // Before sign-in the limit is per address and only catches floods. Once signed in it is per user, higher for reads than writes.
   // A tool call acting as the asker comes from inside the server and is capped by the AI's own limits instead.

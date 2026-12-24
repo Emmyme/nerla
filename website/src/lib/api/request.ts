@@ -1,5 +1,5 @@
 import { isTauri } from "@tauri-apps/api/core"
-import { getToken, removeToken } from "@/lib/authToken"
+import { getToken, removeToken, setToken } from "@/lib/authToken"
 import { getApiBaseUrl } from "@/lib/serverUrl"
 import { signInPath } from "@/lib/signInReturn"
 import { loadApp } from "@/lib/appPath"
@@ -88,6 +88,10 @@ export async function request<T>(path: string, options: RequestInit & { response
       credentials: isTauri() || asGuest ? "omit" : "include",
       signal: controller.signal,
     })
+
+    // The server renews a day-old session. It is kept only while the session sent is still stored, so signing out meanwhile holds
+    const renewed = res.headers.get("X-Nerla-Token")
+    if (renewed && token && !asGuest && (await getToken()) === token) await setToken(renewed)
 
     if (res.status === 401) {
       // A guest's pass or doc token says nothing about a stored member session, so that session stays

@@ -1,12 +1,14 @@
 import { FastifyRequest, FastifyReply } from "fastify"
 import { eq } from "drizzle-orm"
 import { db, users } from "../db"
-import { COOKIE_NAME } from "../utils/authCookie"
-import { verifyAuthToken } from "../services/sessions"
+import { COOKIE_NAME, setAuthCookie } from "../utils/authCookie"
+import { renewedToken, verifyAuthToken } from "../services/sessions"
 import { actOf, hasActHeader } from "../services/acting"
 import { isMemberOf } from "../services/tenancy"
 
 const BEARER = "Bearer "
+/** Where the desktop app finds its renewed token. The website gets a new cookie */
+export const RENEWED_TOKEN_HEADER = "X-Nerla-Token"
 
 /** The token of a Bearer Authorization header, undefined when there is none or it is empty */
 export function bearerOf(request: FastifyRequest): string | undefined {
@@ -14,9 +16,11 @@ export function bearerOf(request: FastifyRequest): string | undefined {
   return header?.startsWith(BEARER) ? header.slice(BEARER.length).trim() || undefined : undefined
 }
 
+// The desktop app sends a Bearer header, the website an HttpOnly cookie
+const sendsBearer = (request: FastifyRequest) => request.headers.authorization?.startsWith(BEARER) ?? false
+
 export function extractAuthToken(request: FastifyRequest): string | undefined {
-  // The desktop app sends a Bearer header, the website an HttpOnly cookie
-  return request.headers.authorization?.startsWith(BEARER) ? bearerOf(request) : request.cookies?.[COOKIE_NAME]
+  return sendsBearer(request) ? bearerOf(request) : request.cookies?.[COOKIE_NAME]
 }
 
 /** A tool call acting as the asker, who is looked up again so a removed account stops at once */
@@ -51,4 +55,8 @@ export async function authMiddleware(request: FastifyRequest, reply: FastifyRepl
   }
 
   request.user = session
+
+  const renewed = renewedToken(request.server, session)
+  if (renewed && sendsBearer(request)) reply.header(RENEWED_TOKEN_HEADER, renewed)
+  else if (renewed) setAuthCookie(reply, renewed)
 }

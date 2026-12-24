@@ -17,7 +17,7 @@ vi.mock("../db", async () => ({
   },
 }))
 
-import { signAuthToken, verifyAuthToken } from "./sessions"
+import { renewedToken, signAuthToken, verifyAuthToken } from "./sessions"
 
 const app = Fastify()
 const user = { id: "u1", email: "ada@example.com", role: "member", tokenVersion: 3 }
@@ -58,5 +58,22 @@ describe("verifyAuthToken", () => {
     expect(await verifyAuthToken(app, `${token.slice(0, -2)}xx`)).toBeNull()
     const unversioned = { id: "u1", email: "ada@example.com", role: "member" } as Parameters<typeof app.jwt.sign>[0]
     expect(await verifyAuthToken(app, app.jwt.sign(unversioned))).toBeNull()
+  })
+})
+
+describe("renewedToken", () => {
+  const session = (ageSeconds: number) =>
+    app.jwt.verify<Parameters<typeof renewedToken>[1]>(
+      app.jwt.sign({ id: "u1", email: "ada@example.com", role: "member", tv: 3 }, { clockTimestamp: Date.now() - ageSeconds * 1000 }),
+    )
+
+  it("leaves a token under a day old alone", () => {
+    expect(renewedToken(app, session(23 * 60 * 60))).toBeNull()
+  })
+
+  it("gives a day-old session a fresh token with the same user and version", async () => {
+    const renewed = renewedToken(app, session(25 * 60 * 60))!
+    expect(await verifyAuthToken(app, renewed)).toMatchObject({ id: "u1", email: "ada@example.com", role: "member", tv: 3 })
+    expect(Date.now() / 1000 - app.jwt.verify<{ iat: number }>(renewed).iat).toBeLessThan(5)
   })
 })
