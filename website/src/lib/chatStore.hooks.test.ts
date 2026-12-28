@@ -71,6 +71,7 @@ const chat = (id: string, unread: boolean): ChatSummary => ({
 
 beforeEach(() => {
   vi.resetAllMocks()
+  vi.spyOn(document, "hasFocus").mockReturnValue(true)
   setChatUser({ id: "me", email: "me@example.com", firstName: "Me", lastName: "", avatarUrl: undefined })
   resetChatStore()
   api.list.mockResolvedValue([chat("g1", true), chat("g2", false)])
@@ -81,6 +82,7 @@ beforeEach(() => {
 afterEach(() => {
   resetChatStore()
   vi.useRealTimers()
+  vi.restoreAllMocks()
 })
 
 describe("chat store", () => {
@@ -164,6 +166,38 @@ describe("chat store", () => {
     expect(unread()).toBe(true)
     ;[list, open].forEach((view) => view.unmount())
     spy.mockRestore()
+  })
+
+  it("leaves a message unread while the window is visible but not focused, and reads it on focus", async () => {
+    vi.useFakeTimers()
+    let focused = true
+    vi.spyOn(document, "hasFocus").mockImplementation(() => focused)
+    const list = renderHook(() => useChats())
+    const open = renderHook(() => useConversation("group", "g1"))
+    await act(() => vi.advanceTimersByTimeAsync(0))
+    const unread = () => list.result.current.chats.find((c) => c.id === "g1")?.unread
+
+    focused = false
+    act(() => {
+      window.dispatchEvent(new Event("blur"))
+    })
+    act(() =>
+      socket.emit({
+        type: "new-group-message",
+        kind: "group",
+        chatId: "g1",
+        message: message("m1", { created_at: "2026-10-24 10:01:00" }),
+      }),
+    )
+    await act(() => vi.advanceTimersByTimeAsync(1000))
+    expect(unread()).toBe(true)
+
+    focused = true
+    act(() => {
+      window.dispatchEvent(new Event("focus"))
+    })
+    expect(unread()).toBe(false)
+    ;[list, open].forEach((view) => view.unmount())
   })
 
   it("swaps a sent message for the server copy once, and keeps a failed one with retry", async () => {

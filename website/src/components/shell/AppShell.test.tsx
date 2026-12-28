@@ -14,7 +14,7 @@ vi.mock("@/lib/api/request", () => ({ ApiError: class ApiError extends Error {} 
 vi.mock("@/lib/api/projects", () => ({ projectsAPI: { getUserProjects: vi.fn().mockResolvedValue([]) } }))
 vi.mock("@/lib/api/ai", () => ({ aiAPI: { me: vi.fn().mockResolvedValue({ available: false, mcpEnabled: false }) } }))
 vi.mock("@/contexts/DarkModeContext", () => ({ useDarkMode: () => ({ themeMode: "system", setThemeMode: vi.fn() }) }))
-vi.mock("@/lib/chatHooks", () => ({ useTotalUnread: () => false }))
+vi.mock("@/lib/chatHooks", () => ({ useTotalUnread: () => false, useChats: () => ({ chats: [] }) }))
 vi.mock("@/components/shell/Sidebar", () => ({ default: () => null }))
 vi.mock("@/components/calendar/ReminderScheduler", () => ({ ReminderScheduler: () => null }))
 vi.mock("@/components/onboarding/WelcomeDialog", () => ({ WelcomeDialog: () => null }))

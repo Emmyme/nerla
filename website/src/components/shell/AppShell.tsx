@@ -18,6 +18,7 @@ import { WindowControls } from "./WindowControls"
 import { NotificationBell } from "@/components/notifications/NotificationBell"
 import { startTimeTracking, stopTimer, useTimeTracking } from "@/lib/timeStore"
 import { useShellKeys } from "@/lib/useShellKeys"
+import { useUnreadBadge } from "@/lib/unreadBadge"
 import { shortcutCaps } from "@/lib/shortcuts"
 import { ShortcutsDialog } from "./ShortcutsDialog"
 import { WelcomeDialog } from "@/components/onboarding/WelcomeDialog"
@@ -105,6 +106,12 @@ function ChatCommands() {
   )
 }
 
+// Its own component, so a chat list change re-renders only this and not the shell
+function UnreadBadge() {
+  useUnreadBadge()
+  return null
+}
+
 function ShellLayout() {
   const { pathname, search } = useLocation()
   useMeetingCommands(pathname)
@@ -160,6 +167,7 @@ function ShellLayout() {
       {tabBar && <TabBar />}
 
       <ReminderScheduler />
+      <UnreadBadge />
       <ChatCommands />
       <ShortcutsDialog />
       <WelcomeDialog />
