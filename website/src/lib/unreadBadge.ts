@@ -1,5 +1,6 @@
 import { useEffect } from "react"
 import { isTauri } from "@tauri-apps/api/core"
+import { getCurrentWindow } from "@tauri-apps/api/window"
 import { useChats } from "@/lib/chatHooks"
 import { useUnreadNotifications } from "@/lib/notificationStore"
 
@@ -36,7 +37,6 @@ function dotIcon(): Promise<Uint8Array> {
 export async function setDesktopBadge(count: number): Promise<void> {
   const call = ++latest
   try {
-    const { getCurrentWindow } = await import("@tauri-apps/api/window")
     const window = getCurrentWindow()
     if (!navigator.userAgent.includes("Windows")) {
       await window.setBadgeCount(count > 0 ? count : undefined)
