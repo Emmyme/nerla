@@ -58,6 +58,7 @@ import {
 import type { EventType } from "@/lib/eventColors"
 import { colorForPerson } from "@/lib/personColors"
 import { movedToTrash } from "@/lib/trashToast"
+import { meetNow } from "@/lib/meetNow"
 import { useCalendarShortcuts } from "@/lib/useCalendarShortcuts"
 import { useIsDesktop, useMediaQuery } from "@/lib/useMediaQuery"
 import { useDocumentTitle } from "@/lib/useDocumentTitle"
@@ -471,6 +472,7 @@ export default function CalendarPage() {
     next: () => step(1),
     create: editor ? undefined : createNow,
     meeting: editor ? undefined : newMeetingNow,
+    start: () => void meetNow(),
     close: draft || open ? closeAll : editor ? cancelEditor : undefined,
   })
 

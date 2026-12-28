@@ -12,6 +12,7 @@ test("an admin adds a weekly event with Fiona as a guest, next week's occurrence
 
   await admin.goto("/calendar")
   await admin.getByRole("complementary", { name: "Calendars" }).getByRole("button", { name: "New meeting" }).click()
+  await admin.getByRole("button", { name: /^Schedule meeting/ }).click()
   const editor = admin.getByRole("region", { name: "New event" })
   await editor.getByRole("textbox", { name: "Title" }).fill(title)
   await editor.getByRole("combobox", { name: "Repeat" }).click()

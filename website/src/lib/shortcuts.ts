@@ -74,6 +74,7 @@ export const SHORTCUTS: Shortcut[] = [
 
   { id: "calendar.create", scope: "calendar", label: "New event", keys: [["c"]], action: "create" },
   { id: "calendar.meeting", scope: "calendar", label: "New meeting", keys: [["n"]], action: "meeting" },
+  { id: "calendar.start", scope: "calendar", label: "Start a meeting now", keys: [["s"]], action: "start" },
   { id: "calendar.today", scope: "calendar", label: "Go to today", keys: [["t"]], action: "today" },
   { id: "calendar.next", scope: "calendar", label: "Next period", keys: [["j"]], action: "next" },
   { id: "calendar.prev", scope: "calendar", label: "Previous period", keys: [["k"]], action: "prev" },
