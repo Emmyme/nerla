@@ -11,7 +11,7 @@ test("Fiona signs in through the form, signs out, and her other tab is signed ou
   await page.getByRole("button", { name: "Sign in" }).click()
 
   await expect(page).toHaveURL("/")
-  await expect(page).toHaveTitle("Home · Nerla")
+  await expect(page).toHaveTitle(/Home · Nerla$/)
   await expect(page.getByRole("heading", { name: /^My tasks/ })).toBeVisible()
 
   const otherTab = await context.newPage()

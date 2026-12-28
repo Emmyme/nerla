@@ -58,4 +58,11 @@ describe("setDesktopBadge", () => {
     expect(win.setBadgeCount).not.toHaveBeenCalled()
     expect(drawn.fillStyle).toBe("#3574d4")
   })
+
+  it("never lets a late Windows dot land after a clear", async () => {
+    stubCanvas()
+    stubUserAgent("Mozilla/5.0 (Windows NT 10.0; Win64; x64)")
+    await Promise.all([setDesktopBadge(1), setDesktopBadge(0)])
+    expect(win.setOverlayIcon.mock.calls.at(-1)).toEqual([undefined])
+  })
 })
