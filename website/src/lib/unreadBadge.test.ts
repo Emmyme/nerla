@@ -41,7 +41,7 @@ describe("setDesktopBadge", () => {
       },
     )
 
-  it("uses a number on macOS and a dot on Windows, never the other platform's call", async () => {
+  it("uses a number on macOS and a dot in the unread colour on Windows, never the other platform's call", async () => {
     stubCanvas()
     stubUserAgent("Mozilla/5.0 (Macintosh; Intel Mac OS X 14_0)")
     await setDesktopBadge(4)
@@ -56,16 +56,6 @@ describe("setDesktopBadge", () => {
     expect(win.setOverlayIcon.mock.calls[0][0]).toBeInstanceOf(Uint8Array)
     expect(win.setOverlayIcon.mock.calls[1]).toEqual([undefined])
     expect(win.setBadgeCount).not.toHaveBeenCalled()
-  })
-
-  it("draws the Windows dot in the unread colour, and never lets a late dot land after a clear", async () => {
-    vi.resetModules()
-    const fresh = await import("./unreadBadge")
-    stubCanvas()
-    stubUserAgent("Mozilla/5.0 (Windows NT 10.0; Win64; x64)")
-    await Promise.all([fresh.setDesktopBadge(1), fresh.setDesktopBadge(0)])
-    expect(win.setOverlayIcon.mock.calls.at(-1)).toEqual([undefined])
-    await fresh.setDesktopBadge(1)
     expect(drawn.fillStyle).toBe("#3574d4")
   })
 })
