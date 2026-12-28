@@ -7,7 +7,7 @@ import { UserAvatar } from "@/components/ui/user-avatar"
 import { claimForWindow, openMeetingWindow, sameRoom } from "@/lib/meetingWindow"
 import { notify } from "@/lib/notify"
 import { doNotDisturb, useOwnStatus } from "@/lib/presenceStore"
-import { emitMeetingInviteDeclined, onMeetingInvite, onMeetingInviteDeclined } from "@/lib/socket"
+import { emitMeetingInviteDeclined, onMeetingInvite, onMeetingInviteDeclined, onRoomPresence } from "@/lib/socket"
 import { remPx } from "@/lib/utils"
 import { avatarOf } from "./avatar"
 import { CALL_TOAST_SURFACE, CALL_TOASTER, INVITE_TTL, inviteLine, isDmRoom, queueInvite, type Invite } from "./incoming"
@@ -180,11 +180,14 @@ export function IncomingCalls({ onHeight }: { onHeight?: (rem: number) => void }
         if (mine) say(`${data.name} declined`)
       })
     })
+    // An empty room means the caller hung up or the call was ended
+    const offPresence = onRoomPresence((event) => event.count === 0 && drop(event.roomName))
     return () => {
       offInvite()
       offDeclined()
+      offPresence()
     }
-  }, [])
+  }, [drop])
 
   // A card that times out turns into a missed call toast
   useEffect(() => {

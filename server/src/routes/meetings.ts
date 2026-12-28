@@ -31,6 +31,9 @@ import { UUID } from "../utils/uuid"
 import { livekitPublicUrl } from "../utils/livekitUrl"
 import { tooManyRequests } from "./helpers"
 import { errorText } from "../utils/errorText"
+import { callStarter, endCall, isEnded } from "../services/endCall"
+import { endCallSchema } from "../validation/schemas"
+import { parseBody } from "../validation/helpers"
 
 const LIVEKIT_API_KEY = process.env.LIVEKIT_API_KEY || ""
 const LIVEKIT_API_SECRET = process.env.LIVEKIT_API_SECRET || ""
@@ -43,6 +46,7 @@ function validRoomName(roomName: unknown): roomName is string {
 /** Another workspace's room answers like a missing one, before any of its rows are read */
 const ROOM_NOT_FOUND = { error: "This meeting does not exist" }
 const BAD_ROOM = { error: "Invalid room name" }
+const CALL_ENDED = { error: "This call has ended" }
 const NOT_INVITED = { error: "You have not been invited to this meeting" }
 const SESSION_RESOLVED = { error: "Session not found or already resolved" }
 
@@ -288,6 +292,7 @@ async function meetingRoutes(fastify: FastifyInstance) {
 
     const { organizationId } = orgOf(request)
     if (foreignRoom(roomName, organizationId)) return reply.status(404).send(ROOM_NOT_FOUND)
+    if (await isEnded(roomName)) return reply.status(410).send(CALL_ENDED)
     const access = await ensureRoomAccess(user.id, organizationId, roomName)
     if (access === "missing") return reply.status(404).send(ROOM_NOT_FOUND)
     if (access === "denied") {
@@ -303,8 +308,9 @@ async function meetingRoutes(fastify: FastifyInstance) {
 
     const token = await createLiveKitToken(user.id, displayName, roomName, JSON.stringify({ role: "member" }), MEMBER_TOKEN_TTL)
     const title = await roomTitle(user.id, organizationId, roomName)
+    const canEnd = (await callStarter(organizationId, roomName)) === user.id
 
-    return reply.send({ token, livekitUrl: LIVEKIT_PUBLIC_URL, title })
+    return reply.send({ token, livekitUrl: LIVEKIT_PUBLIC_URL, title, canEnd })
   })
 
   /** Who is already in the call, for the pre-join. Members with access only, so names never reach guests. */
@@ -352,6 +358,26 @@ async function meetingRoutes(fastify: FastifyInstance) {
     const roomName = instantRoom(organizationId)
     await addParticipant(organizationId, roomName, user.id, null)
     return reply.status(201).send({ roomName, joinUrl: `${CLIENT_URL}/join/${roomName}` })
+  })
+
+  fastify.post("/end", { preHandler: [authMiddleware, orgMiddleware] }, async (request: FastifyRequest, reply: FastifyReply) => {
+    const body = parseBody(endCallSchema, request.body, reply)
+    if (!body) return
+    const user = request.user
+    const roomName = canonicalRoom(body.roomName)
+    const { organizationId } = orgOf(request)
+    if (!validRoomName(roomName) || foreignRoom(roomName, organizationId)) return reply.status(404).send(ROOM_NOT_FOUND)
+    if ((await callStarter(organizationId, roomName)) !== user.id || !(await canHostRoom(organizationId, user.id, roomName))) {
+      return reply.status(403).send({ error: "Only the person who started the call can end it" })
+    }
+
+    const starter = await db.query.users.findFirst({ where: eq(users.id, user.id), columns: { firstName: true, lastName: true } })
+    await endCall(organizationId, roomName, user.id, presenceName(starter?.firstName ?? null, starter?.lastName ?? null))
+    for (const { sessionId } of await pendingFor(roomName)) {
+      if (await denyGuest(sessionId)) await notifyLobbyResolved(roomName, sessionId, "denied")
+    }
+    roomChangedLater(roomName, 0)
+    return reply.status(204).send()
   })
 
   /** Guests already waiting, for a host who arrives after their request went out. */
@@ -434,6 +460,7 @@ async function meetingRoutes(fastify: FastifyInstance) {
       return reply.status(400).send({ error: "Invalid input" })
     }
 
+    if (await isEnded(roomName)) return reply.status(410).send(CALL_ENDED)
     if (!(await guestRoomExists(roomName))) {
       return reply.status(404).send(ROOM_NOT_FOUND)
     }

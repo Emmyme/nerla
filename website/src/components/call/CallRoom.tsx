@@ -54,7 +54,7 @@ import { PopOutProvider } from "./PopOutWindow"
 import { PeoplePanel } from "./PeoplePanel"
 import { useCallPapers, useGuestPass, type GuestPass } from "./paperShare"
 import { deviceProblem, type JoinChoices } from "./devices"
-import { endScreen } from "./endScreen"
+import { endedNotice, endScreen } from "./endScreen"
 import type { StageMode } from "./stage"
 
 // The editors and the live connection load only once the user opens the paper panel
@@ -160,6 +160,7 @@ function CallBody({
   onToggleMini,
   onMinimize,
   onLeave,
+  onEndCall,
 }: {
   title: string
   roomName: string
@@ -171,6 +172,7 @@ function CallBody({
   onToggleMini: () => void
   onMinimize: () => void
   onLeave: () => void
+  onEndCall?: () => Promise<void>
 }) {
   const [mode, setMode] = useState<StageMode>("grid")
   const [panel, setPanel] = useState<OpenPanel | null>(null)
@@ -327,6 +329,7 @@ function CallBody({
               mode={mode}
               onModeChange={setMode}
               onLeave={onLeave}
+              onEndCall={onEndCall}
             />
           </div>
         </>
@@ -344,6 +347,7 @@ export function CallRoom({
   guest = false,
   guestPass,
   onEnd,
+  onEndCall,
 }: {
   token: string
   livekitUrl?: string | null
@@ -354,7 +358,8 @@ export function CallRoom({
   /** A guest's proof of being in the call, for the papers shown in it */
   guestPass?: GuestPass
   /** The duration is how long the user was connected, if they ever were */
-  onEnd: (reason: DisconnectReason | undefined, left: boolean, media: CallMedia, duration?: number) => void
+  onEnd: (reason: DisconnectReason | undefined, left: boolean, media: CallMedia, duration?: number, endedBy?: string) => void
+  onEndCall?: () => Promise<void>
 }) {
   useShellTitlebar()
   const serverUrl = livekitUrl || import.meta.env.VITE_LIVEKIT_URL || "ws://localhost:7880"
@@ -364,6 +369,7 @@ export function CallRoom({
   const left = useRef(false)
   const ended = useRef(false)
   const closing = useRef(false)
+  const endedBy = useRef<string>()
   const [startedAt, setStartedAt] = useState<number>()
   const connectedAt = useRef<number>()
   const media = useRef<CallMedia>({ audioEnabled: choices?.audioEnabled ?? false, videoEnabled: choices?.videoEnabled ?? false })
@@ -392,7 +398,7 @@ export function CallRoom({
       ended.current = true
       const leftOnPurpose = left.current || reason === DisconnectReason.CLIENT_INITIATED
       closing.current = endScreen(reason, leftOnPurpose, guest, isMeetingWindow()).close
-      onEndRef.current(reason, leftOnPurpose, media.current, connectedAt.current && Date.now() - connectedAt.current)
+      onEndRef.current(reason, leftOnPurpose, media.current, connectedAt.current && Date.now() - connectedAt.current, endedBy.current)
     },
     [guest],
   )
@@ -474,6 +480,27 @@ export function CallRoom({
     else void room.disconnect().finally(() => end(DisconnectReason.CLIENT_INITIATED))
   }, [room, end])
 
+  // Set first, since the room can close before the request answers
+  const endCallHere = useCallback(async () => {
+    endedBy.current = "You"
+    try {
+      await onEndCall?.()
+    } catch (error) {
+      endedBy.current = undefined
+      throw error
+    }
+  }, [onEndCall])
+
+  useEffect(() => {
+    const heard = (payload: Uint8Array, from: unknown, _kind: unknown, topic?: string) => {
+      endedBy.current ??= endedNotice(payload, from, topic)
+    }
+    room.on(RoomEvent.DataReceived, heard)
+    return () => {
+      room.off(RoomEvent.DataReceived, heard)
+    }
+  }, [room])
+
   const changeMini = useCallback((next: boolean) => {
     if (mini.current === next) return
     mini.current = next
@@ -543,6 +570,7 @@ export function CallRoom({
               onToggleMini={toggleMini}
               onMinimize={minimize}
               onLeave={leave}
+              onEndCall={onEndCall && endCallHere}
             />
             <RoomAudioRenderer />
             <CameraBackgroundEffect />

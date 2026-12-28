@@ -1,3 +1,4 @@
+import { endedRooms } from "./endCall"
 import { and, asc, desc, eq, gt, inArray, isNotNull, isNull, lt, lte, ne, or, sql, type SQL } from "drizzle-orm"
 import {
   db,
@@ -197,6 +198,11 @@ export async function liveCalls(calls: { roomName: string; createdAt: string }[]
     else check.push(call.roomName)
   }
   for (const name of await liveRoomNames(check)) live.add(name)
+  const ended = await endedRooms([...live])
+  for (const call of calls) {
+    const at = ended.get(call.roomName)
+    if (at && serverInstant(at) >= serverInstant(call.createdAt)) live.delete(call.roomName)
+  }
   return live
 }
 

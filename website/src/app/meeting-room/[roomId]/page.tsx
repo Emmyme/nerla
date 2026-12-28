@@ -17,7 +17,7 @@ import { callChat, isMeetingWindow, leaveMeetingWindow, leaveMeetingWindowFor } 
 import { onRoomPresence, onSocketReconnect } from "@/lib/socket"
 import { useDocumentTitle } from "@/lib/useDocumentTitle"
 
-type Joined = { token: string; livekitUrl: string | null; title: string }
+type Joined = { token: string; livekitUrl: string | null; title: string; canEnd: boolean }
 
 function PrejoinSkeleton() {
   return (
@@ -47,7 +47,10 @@ function PrejoinSkeleton() {
   )
 }
 
+const CALL_ENDED = "This call has ended."
+
 function errorCopy(err: unknown) {
+  if (err instanceof ApiError && err.status === 410) return CALL_ENDED
   if (err instanceof ApiError && (err.status === 403 || err.status === 404))
     return "You don't have access to this meeting. Ask the organizer to invite you."
   return "This meeting didn't open. Check your connection and try again."
@@ -118,12 +121,15 @@ export default function MeetingRoomPage() {
   }, [navigate, backPath])
 
   // Leaving on purpose closes a meeting window, everything else gets a screen that says why
-  const handleEnd = useCallback((reason: DisconnectReason | undefined, left: boolean, media: CallMedia, duration?: number) => {
-    lastMedia.current = media
-    const copy = endScreen(reason, left, false, isMeetingWindow())
-    setEnded({ copy: copy.close ? endScreen(reason, left, false) : copy, duration })
-    if (copy.close) void leaveMeetingWindow(() => {})
-  }, [])
+  const handleEnd = useCallback(
+    (reason: DisconnectReason | undefined, left: boolean, media: CallMedia, duration?: number, endedBy?: string) => {
+      lastMedia.current = media
+      const copy = endScreen(reason, left, false, isMeetingWindow(), endedBy)
+      setEnded({ copy: copy.close ? endScreen(reason, left, false, false, endedBy) : copy, duration })
+      if (copy.close) void leaveMeetingWindow(() => {})
+    },
+    [],
+  )
 
   const join = useCallback(
     async (next: JoinChoices) => {
@@ -201,6 +207,7 @@ export default function MeetingRoomPage() {
       livekitUrl={joined.livekitUrl}
       choices={choices}
       onEnd={handleEnd}
+      onEndCall={joined.canEnd ? () => meetingsAPI.end(roomId) : undefined}
     />
   )
 }

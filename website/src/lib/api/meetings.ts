@@ -2,8 +2,12 @@ import { getApiBaseUrl } from "@/lib/serverUrl"
 import { request, get, post } from "@/lib/api/request"
 
 export const meetingsAPI = {
-  getToken: async (roomName: string): Promise<{ token: string; livekitUrl: string | null; title: string }> => {
+  getToken: async (roomName: string): Promise<{ token: string; livekitUrl: string | null; title: string; canEnd: boolean }> => {
     return post("/meetings/token", { roomName })
+  },
+
+  end: async (roomName: string): Promise<void> => {
+    return post("/meetings/end", { roomName })
   },
 
   /** Guests still waiting in the room's lobby, oldest first. Hosts only. */
