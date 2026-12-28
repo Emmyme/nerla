@@ -7,6 +7,7 @@ import { UserAvatar } from "@/components/ui/user-avatar"
 import { claimForWindow, openMeetingWindow, sameRoom } from "@/lib/meetingWindow"
 import { notify } from "@/lib/notify"
 import { doNotDisturb, useOwnStatus } from "@/lib/presenceStore"
+import { useShowRinging } from "@/lib/ringingCalls"
 import { emitMeetingInviteDeclined, onMeetingInvite, onMeetingInviteDeclined, onRoomPresence } from "@/lib/socket"
 import { remPx } from "@/lib/utils"
 import { avatarOf } from "./avatar"
@@ -218,6 +219,9 @@ export function IncomingCalls({ onHeight }: { onHeight?: (rem: number) => void }
     if (join) void openMeetingWindow(invite.roomName, { chat: invite.chat })
     else emitMeetingInviteDeclined(invite.callerId, invite.roomName)
   }
+
+  // A call in a chat already makes that chat unread
+  useShowRinging(invites.filter((invite) => !invite.chat).length)
 
   const region = useRef<HTMLElement>(null)
   const ringing = invites.length > 0

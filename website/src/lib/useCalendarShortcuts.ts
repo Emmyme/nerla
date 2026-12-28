@@ -1,7 +1,7 @@
 import { useEffect, useRef } from "react"
 import { keyActions, shouldIgnoreKey } from "@/lib/shortcuts"
 
-type CalendarShortcut = "day" | "week" | "month" | "schedule" | "today" | "prev" | "next" | "create" | "meeting" | "close"
+type CalendarShortcut = "day" | "week" | "month" | "schedule" | "today" | "prev" | "next" | "create" | "meeting" | "start" | "close"
 
 // As in Google Calendar, J goes forward, K goes back and A opens the agenda (Schedule)
 const SHORTCUT_BY_KEY = keyActions<CalendarShortcut>("calendar")

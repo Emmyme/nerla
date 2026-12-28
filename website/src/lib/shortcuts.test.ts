@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest"
-import { GO_TO_WINDOW_MS, goToStep, letterOf } from "./shortcuts"
+import { GO_TO_WINDOW_MS, goToStep, keyActions, letterOf, SHORTCUTS } from "./shortcuts"
 
 describe("goToStep", () => {
   it("goes to a page when a go-to letter follows G in time", () => {
@@ -18,5 +18,15 @@ describe("goToStep", () => {
   it("reads the letter from the key's place on other layouts", () => {
     expect(letterOf({ key: "п", code: "KeyG" })).toBe("g")
     expect(letterOf({ key: "H", code: "KeyH" })).toBe("h")
+  })
+})
+
+describe("calendar keys", () => {
+  it("starts a meeting now with S, and no two calendar actions share a key", () => {
+    const keys = SHORTCUTS.filter((shortcut) => shortcut.scope === "calendar" && shortcut.action).flatMap((shortcut) =>
+      shortcut.keys.flat(),
+    )
+    expect(keyActions("calendar").get("s")).toBe("start")
+    expect(new Set(keys).size).toBe(keys.length)
   })
 })

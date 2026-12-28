@@ -2,19 +2,20 @@
 import { afterEach, describe, expect, it, vi } from "vitest"
 import { renderHook, waitFor } from "@testing-library/react"
 
-const counts = vi.hoisted(() => ({ chats: 0, bell: 0 }))
+const counts = vi.hoisted(() => ({ chats: 0, bell: 0, ringing: 0 }))
 vi.mock("@/lib/chatHooks", () => ({
   useChats: () => ({ chats: [...Array(counts.chats).fill({ unread: true }), { unread: false }] }),
 }))
 vi.mock("@/lib/notificationStore", () => ({ useUnreadNotifications: () => counts.bell }))
+vi.mock("@/lib/ringingCalls", () => ({ useRingingCount: () => counts.ringing }))
 vi.mock("@tauri-apps/api/core", () => ({ isTauri: () => false }))
 
 import { useUnreadBadge } from "./unreadBadge"
 
-const setCounts = (next: { chats: number; bell: number }) => Object.assign(counts, next)
+const setCounts = (next: Partial<typeof counts>) => Object.assign(counts, next)
 
 afterEach(() => {
-  setCounts({ chats: 0, bell: 0 })
+  setCounts({ chats: 0, bell: 0, ringing: 0 })
   Reflect.deleteProperty(navigator, "setAppBadge")
   Reflect.deleteProperty(navigator, "clearAppBadge")
 })
@@ -60,5 +61,16 @@ describe("useUnreadBadge", () => {
     view.unmount()
     expect(document.title).toBe("Messages · Nerla")
     expect(clearAppBadge).toHaveBeenCalled()
+  })
+
+  it("shows a ringing call, so a call reaches someone who is away", () => {
+    setCounts({ ringing: 1 })
+    document.title = "Home · Nerla"
+    const view = renderHook(() => useUnreadBadge())
+    expect(document.title).toBe("(1) Home · Nerla")
+    setCounts({ ringing: 0 })
+    view.rerender()
+    expect(document.title).toBe("Home · Nerla")
+    view.unmount()
   })
 })

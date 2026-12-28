@@ -3,13 +3,14 @@ import { isTauri } from "@tauri-apps/api/core"
 import { getCurrentWindow } from "@tauri-apps/api/window"
 import { useChats } from "@/lib/chatHooks"
 import { useUnreadNotifications } from "@/lib/notificationStore"
+import { useRingingCount } from "@/lib/ringingCalls"
 
 const COUNT_PREFIX = /^\(\d+\) /
 // --color-unread, as a canvas can't read CSS variables
 const DOT_COLOUR = "#3574d4"
 
-export function unreadTotal(chats: { unread: boolean }[], bellUnread: number): number {
-  return chats.filter((chat) => chat.unread).length + bellUnread
+export function unreadTotal(chats: { unread: boolean }[], bellUnread: number, ringing: number): number {
+  return chats.filter((chat) => chat.unread).length + bellUnread + ringing
 }
 
 export function titleWithCount(title: string, count: number): string {
@@ -61,7 +62,7 @@ function showCount(count: number) {
 }
 
 export function useUnreadBadge(): void {
-  const count = unreadTotal(useChats().chats, useUnreadNotifications())
+  const count = unreadTotal(useChats().chats, useUnreadNotifications(), useRingingCount())
   useEffect(() => {
     showCount(count)
     const title = document.querySelector("title")

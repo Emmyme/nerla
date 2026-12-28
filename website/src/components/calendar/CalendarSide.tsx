@@ -1,13 +1,19 @@
-import { memo, useId, useMemo, useState, type ReactNode } from "react"
+import { memo, useId, useMemo, useRef, useState, type ReactNode } from "react"
+import * as Dialog from "@radix-ui/react-dialog"
 import { Link } from "react-router"
-import { Check, ChevronDown, Settings, X } from "@/components/icons"
+import { CalendarDays, Check, ChevronDown, Settings, Video, X } from "@/components/icons"
 import { PeopleSearch, type PersonResult } from "@/components/projects/PeopleSearch"
+import { POPOVER_SURFACE, useAnchoredPosition } from "@/components/ui/anchored-popover"
 import { Button } from "@/components/ui/button"
+import { MENU_ITEM } from "@/components/ui/check-menu"
 import { Collapse } from "@/components/ui/collapse"
 import { MiniMonth } from "@/components/ui/mini-month"
+import { usePortalContainer } from "@/components/ui/portal-container"
+import { ShortcutHint } from "@/components/ui/shortcut-hint"
 import { useCalendarRange } from "@/lib/calendarStore"
 import { addDays, allDayRange, dayKey, startOfMonth, startOfWeek } from "@/lib/dates"
 import { EVENT_MARK, EVENT_TYPE_OPTIONS, eventTone, type EventTone, type EventType } from "@/lib/eventColors"
+import { meetNow } from "@/lib/meetNow"
 import { PERSON_STYLE } from "@/lib/personColors"
 import { useTypeShapes } from "@/lib/typeShapes"
 import { cn } from "@/lib/utils"
@@ -15,6 +21,57 @@ import type { TeamPerson } from "./items"
 import { TypeGlyph } from "./TypeGlyph"
 
 export const MAX_TEAM = 20
+
+// A popover rather than an inline menu: the side column and the phone sheet both scroll and would clip it
+function NewMeetingMenu({ onSchedule }: { onSchedule: () => void }) {
+  const [open, setOpen] = useState(false)
+  const chosen = useRef(false)
+  const { anchorRef, contentRef, style } = useAnchoredPosition(open)
+  const container = usePortalContainer()
+  const choose = (action: () => void) => {
+    chosen.current = true
+    setOpen(false)
+    action()
+  }
+  return (
+    <Dialog.Root open={open} onOpenChange={setOpen} modal={false}>
+      <Dialog.Trigger asChild>
+        <Button ref={anchorRef} type="button" variant="sky">
+          New meeting
+          <ChevronDown aria-hidden="true" className="size-3.5 opacity-60" />
+        </Button>
+      </Dialog.Trigger>
+      <Dialog.Portal container={container}>
+        <Dialog.Content
+          ref={contentRef}
+          style={style}
+          aria-describedby={undefined}
+          // What was chosen, such as the event editor, keeps the focus
+          onCloseAutoFocus={(event) => {
+            if (chosen.current) event.preventDefault()
+            chosen.current = false
+          }}
+          className={cn("fixed z-50 flex w-[12.5rem] flex-col p-1", POPOVER_SURFACE)}
+        >
+          <Dialog.Title className="sr-only">New meeting</Dialog.Title>
+          <button type="button" aria-keyshortcuts="n" className={MENU_ITEM} onClick={() => choose(onSchedule)}>
+            <CalendarDays aria-hidden="true" className="size-[1rem] text-muted-foreground" />
+            <span className="flex-1">Schedule meeting</span>
+            <ShortcutHint keys="N" variant="outline" />
+          </button>
+          <button type="button" aria-keyshortcuts="s" className={MENU_ITEM} onClick={() => choose(() => void meetNow())}>
+            <Video aria-hidden="true" className="size-[1rem] text-muted-foreground" />
+            <span className="flex flex-1 flex-col">
+              Start now
+              <span className="text-caption font-normal text-muted-foreground">Copies a link to share</span>
+            </span>
+            <ShortcutHint keys="S" variant="outline" />
+          </button>
+        </Dialog.Content>
+      </Dialog.Portal>
+    </Dialog.Root>
+  )
+}
 
 export type TeamSelection = TeamPerson & { shown: boolean }
 
@@ -165,11 +222,7 @@ export const CalendarSide = memo(function CalendarSide({
         <Button type="button" shortcut="C" onClick={onCreate}>
           Create
         </Button>
-        {onNewMeeting && (
-          <Button type="button" variant="sky" shortcut="N" onClick={onNewMeeting}>
-            New meeting
-          </Button>
-        )}
+        {onNewMeeting && <NewMeetingMenu onSchedule={onNewMeeting} />}
       </div>
 
       <MiniMonth

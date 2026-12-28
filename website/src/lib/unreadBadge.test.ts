@@ -14,9 +14,10 @@ afterEach(() => {
 })
 
 describe("unreadTotal", () => {
-  it("adds chats with unread messages to unread bell notifications", () => {
-    expect(unreadTotal([{ unread: true }, { unread: false }, { unread: true }], 1)).toBe(3)
-    expect(unreadTotal([], 0)).toBe(0)
+  it("adds chats with unread messages, unread bell notifications and ringing calls", () => {
+    expect(unreadTotal([{ unread: true }, { unread: false }, { unread: true }], 1, 0)).toBe(3)
+    expect(unreadTotal([{ unread: true }], 1, 2)).toBe(4)
+    expect(unreadTotal([], 0, 0)).toBe(0)
   })
 })
 

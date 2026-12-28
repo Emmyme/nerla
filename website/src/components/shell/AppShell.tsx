@@ -39,21 +39,22 @@ export default function AppShell() {
 // Meeting commands work from every page in the shell. N only works on the calendar, so only there does it show
 function useMeetingCommands(pathname: string) {
   const navigate = useNavigate()
-  const shortcut = pathname === "/calendar" ? "N" : undefined
+  const onCalendar = pathname === "/calendar"
   useRegisterCommands([
     {
       id: "meeting-new",
       title: "New meeting",
       group: "Actions",
-      shortcut,
+      shortcut: onCalendar ? "N" : undefined,
       keywords: ["meeting", "video", "call", "invite", "schedule"],
       run: () => navigate(NEW_MEETING_PATH),
     },
     {
       id: "meeting-now",
-      title: "Meet now",
+      title: "Start a meeting now",
       group: "Actions",
-      keywords: ["meeting", "call", "video", "instant"],
+      shortcut: onCalendar ? "S" : undefined,
+      keywords: ["meet now", "meeting", "call", "video", "instant"],
       run: () => void meetNow(),
     },
   ])
