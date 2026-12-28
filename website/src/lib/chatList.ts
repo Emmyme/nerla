@@ -58,7 +58,7 @@ export function totalUnread(): boolean {
 // --- Read state ---
 
 export function readingKeys(): string[] {
-  if (typeof document !== "undefined" && document.visibilityState !== "visible") return []
+  if (typeof document !== "undefined" && (document.visibilityState !== "visible" || !document.hasFocus())) return []
   return [...watchers].filter(([, watch]) => watch.active > 0).map(([key]) => key)
 }
 

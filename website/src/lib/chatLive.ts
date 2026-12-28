@@ -204,6 +204,7 @@ function onReconnect() {
 
 function onAway() {
   store.awaySince ??= Date.now()
+  ;[...readTimers.keys()].forEach(sendRead)
 }
 
 function onBack() {
@@ -217,7 +218,6 @@ function onBack() {
 function onVisibility() {
   if (document.visibilityState === "visible") return onBack()
   onAway()
-  ;[...readTimers.keys()].forEach(sendRead)
 }
 
 function ensureStarted() {
