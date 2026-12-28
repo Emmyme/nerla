@@ -9,7 +9,6 @@ import {
   Microphone,
   MicrophoneSlash,
   Paper,
-  PhoneDisconnect,
   PictureInPicture,
   Screencast,
   SquaresFour,
@@ -22,12 +21,12 @@ import {
 import { POPOVER_SURFACE, useAnchoredPosition } from "@/components/ui/anchored-popover"
 import { usePortalContainer } from "@/components/ui/portal-container"
 import { SegmentedControl } from "@/components/ui/segmented-control"
-import { Tooltip, TooltipContent, TooltipTrigger } from "@/components/ui/tooltip"
 import { UnreadDot } from "@/components/ui/unread-dot"
 import { FADE_MOTION, SHEET_MOTION } from "@/lib/motion"
 import { formatElapsed } from "@/lib/dates"
 import { cn, keepToasts } from "@/lib/utils"
-import { CALL_FOCUS, CallIconButton, useNoHover } from "./CallIconButton"
+import { CallIconButton } from "./CallIconButton"
+import { LeaveButton } from "./LeaveButton"
 import { BackgroundPicker } from "./BackgroundPicker"
 import { DevicePicker } from "./DevicePicker"
 import { deviceProblem, loadChoices, saveChoices } from "./devices"
@@ -332,30 +331,6 @@ function MoreMenu({
   )
 }
 
-function LeaveButton({ onLeave }: { onLeave: () => void }) {
-  const touch = useNoHover()
-  const button = (
-    <button
-      type="button"
-      onClick={onLeave}
-      className={cn(
-        "inline-flex h-11 min-w-11 shrink-0 cursor-pointer items-center justify-center gap-2 rounded-full bg-app-text px-3 text-ui font-medium text-app-bg transition-colors duration-150 hover:bg-app-text/85 sm:ml-1 sm:px-5 [&_svg]:size-5",
-        CALL_FOCUS,
-      )}
-    >
-      <PhoneDisconnect aria-hidden="true" weight="fill" />
-      <span className="max-sm:sr-only">Leave</span>
-    </button>
-  )
-  if (touch) return button
-  return (
-    <Tooltip>
-      <TooltipTrigger asChild>{button}</TooltipTrigger>
-      <TooltipContent side="top">Leave call</TooltipContent>
-    </Tooltip>
-  )
-}
-
 /** Ticks once a second, on its own so the bar doesn't re-render */
 function CallClock({ since }: { since: number }) {
   const [now, setNow] = useState(Date.now)
@@ -406,6 +381,7 @@ export function ControlBar({
   mode,
   onModeChange,
   onLeave,
+  onEndCall,
 }: {
   title: string
   /** When the user connected, for the call clock */
@@ -425,6 +401,7 @@ export function ControlBar({
   mode: StageMode
   onModeChange: (mode: StageMode) => void
   onLeave: () => void
+  onEndCall?: () => Promise<void>
 }) {
   const { isScreenShareEnabled } = useLocalParticipant()
   const waitingShown = panel === "people" ? 0 : waiting
@@ -494,7 +471,7 @@ export function ControlBar({
           <CameraToggle />
           {panelButtons}
           {more}
-          <LeaveButton onLeave={onLeave} />
+          <LeaveButton onLeave={onLeave} onEndCall={onEndCall} />
         </div>
       </div>
     )
@@ -519,7 +496,7 @@ export function ControlBar({
           </CallIconButton>
         )}
         {more}
-        <LeaveButton onLeave={onLeave} />
+        <LeaveButton onLeave={onLeave} onEndCall={onEndCall} />
       </div>
       <div className="flex items-center justify-end gap-2">
         <PopOutButton />

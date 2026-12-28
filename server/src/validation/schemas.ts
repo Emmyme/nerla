@@ -696,6 +696,8 @@ export const callShareCreateBodySchema = z
 
 export const callSharesQuerySchema = z.object({ roomName: roomNameField })
 
+export const endCallSchema = z.object({ roomName: roomNameField })
+
 export const guestTokenBodySchema = z.object({ shareId: zUuidLower })
 
 export const docsForEventParamsSchema = z.object({ eventId: zUuidLower })

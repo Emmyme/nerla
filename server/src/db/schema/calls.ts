@@ -23,6 +23,21 @@ export const meetingParticipants = pgTable(
   }),
 )
 
+export const endedCalls = pgTable(
+  "ended_calls",
+  {
+    roomName: varchar("room_name", { length: 128 }).primaryKey(),
+    organizationId: uuid("organization_id")
+      .notNull()
+      .references(() => organizations.id, { onDelete: "cascade" }),
+    endedBy: uuid("ended_by").references(() => users.id, { onDelete: "set null" }),
+    endedAt: timestamp("ended_at", { mode: "string" }).defaultNow().notNull(),
+  },
+  (table) => ({
+    organizationIdx: index("ended_calls_organization_id_idx").on(table.organizationId),
+  }),
+)
+
 /** Guests waiting in a call's lobby, kept until expires_at. See src/services/guestSessions.ts */
 export const guestSessions = pgTable("guest_sessions", {
   id: text("id").primaryKey(),

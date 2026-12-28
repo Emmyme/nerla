@@ -95,6 +95,7 @@ export default function GuestJoinPage() {
       setPhase({ kind: "waiting", sessionId, secret })
     } catch (err) {
       if (err instanceof ApiError) {
+        if (err.status === 410) throw new Error("This call has ended.")
         const outcome = guestOutcome(err.status, undefined, "request")
         if (outcome === "missing" || outcome === "busy") {
           setPhase({ kind: outcome })
@@ -176,9 +177,9 @@ export default function GuestJoinPage() {
         roomName={roomId}
         livekitUrl={phase.livekitUrl}
         choices={last.current?.choices}
-        onEnd={(reason, left, media, duration) => {
+        onEnd={(reason, left, media, duration, endedBy) => {
           if (last.current) last.current = { ...last.current, choices: rejoinChoices(last.current.choices, media) }
-          setPhase({ kind: "ended", copy: endScreen(reason, left, true), duration })
+          setPhase({ kind: "ended", copy: endScreen(reason, left, true, false, endedBy), duration })
         }}
       />
     )
